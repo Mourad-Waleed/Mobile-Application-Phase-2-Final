@@ -1,4 +1,3 @@
-
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './helpers/setup.mjs';
@@ -14,8 +13,6 @@ const NOW = new Date(2026, 11, 1, 12, 0, 0);
 const LATER = new Date(2026, 11, 1, 14, 0, 0).toISOString();
 const organizer = { userId: 'u1', displayName: 'Organizer' };
 const guest = { userId: 'u2', displayName: 'Guest' };
-
-
 const makeGroup = () =>
   repository.createGroup(
     {
@@ -27,8 +24,6 @@ const makeGroup = () =>
     },
     NOW,
   );
-
-
 const assertRejected = (action, reason) =>
   assert.throws(action, (error) => error instanceof GroupRuleError && error.reason === reason);
 

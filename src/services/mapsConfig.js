@@ -1,24 +1,7 @@
-import Constants from 'expo-constants';
-
-
-
-
-export function isGoogleMapsConfigured() {
-  return Boolean(Constants.expoConfig?.extra?.googleMapsConfigured);
+export function isOpenStreetMapAvailable() {
+  return true;
 }
 
-let mapsModule;
-
-
-
-export function loadMapsModule() {
-  if (mapsModule === undefined) {
-    try {
-      
-      mapsModule = require('react-native-maps');
-    } catch {
-      mapsModule = null;
-    }
-  }
-  return mapsModule;
+export function getMapsUnavailableMessage() {
+  return 'OpenStreetMap is unavailable on this device right now. You can still browse restaurants in List view.';
 }

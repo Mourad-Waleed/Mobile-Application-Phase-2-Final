@@ -9,8 +9,6 @@ const GENERIC_ERROR = 'Something went wrong while creating your group. Please tr
 const openError = (code) =>
   `Your group was created, but we could not open it. Your invitation code is ${code}.`;
 
-
-
 export default function useCreateGroupOrderViewModel({ providerId, user, onCreated }) {
   const [groupName, setGroupNameState] = useState('');
   const [deadline, setDeadlineState] = useState('');
@@ -19,7 +17,6 @@ export default function useCreateGroupOrderViewModel({ providerId, user, onCreat
   const [formError, setFormError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  
   const submittingRef = useRef(false);
   const hasCreatedRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -31,7 +28,6 @@ export default function useCreateGroupOrderViewModel({ providerId, user, onCreat
     };
   }, []);
 
-  
   const fieldSetter = (field, setter) => (text) => {
     if (submittingRef.current) return;
     setter(text);
@@ -48,7 +44,6 @@ export default function useCreateGroupOrderViewModel({ providerId, user, onCreat
     setFormError(null);
     if (Object.keys(nextErrors).length > 0) return;
 
-    
     const deadlineAt = parseDeadline(deadline, now).date;
 
     submittingRef.current = true;
@@ -65,7 +60,6 @@ export default function useCreateGroupOrderViewModel({ providerId, user, onCreat
       await flushGroupPersistence();
 
       hasCreatedRef.current = true;
-      
       if (!isMountedRef.current) return;
       try {
         await onCreated(group.code);

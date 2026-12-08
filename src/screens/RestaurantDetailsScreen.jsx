@@ -21,8 +21,6 @@ function InfoRow({ label, value }) {
   );
 }
 
-
-
 export default function RestaurantDetailsScreen({ providerId, onBack, onViewMenu }) {
   const { state, actions } = useRestaurantDetailsViewModel({
     providerId,
@@ -76,9 +74,10 @@ export default function RestaurantDetailsScreen({ providerId, onBack, onViewMenu
           ))}
         </View>
 
+        {state.mapNotice ? <FormMessage message={state.mapNotice} /> : null}
         {state.locationMap ? (
           <RestaurantLocationMap
-            maps={state.locationMap.mapsModule}
+            mapAvailable={state.locationMap.mapAvailable}
             coordinate={state.locationMap.coordinate}
             title={state.locationMap.title}
             approximate={state.locationMap.approximate}

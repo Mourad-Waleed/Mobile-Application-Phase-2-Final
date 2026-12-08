@@ -1,4 +1,5 @@
 import * as SQLite from 'expo-sqlite';
+import { getDemoOrderStatus } from '../utils/orderStatus';
 
 export const dbPromise = SQLite.openDatabaseAsync('akeela.db');
 
@@ -101,8 +102,6 @@ export async function saveGroupLocally(group) {
   });
 }
 
-
-
 export async function hasPendingGroup(code) {
   await setupDatabase();
   const db = await dbPromise;
@@ -182,8 +181,6 @@ export async function saveCartLocally(userId, items, groupId = null) {
   });
 }
 
-
-
 export async function saveOrderLocally(order) {
   await setupDatabase();
   const db = await dbPromise;
@@ -210,14 +207,12 @@ export async function saveOrderLocally(order) {
   });
 }
 
-
-
 export async function updateLocalOrderStatus(orderId, status) {
   await setupDatabase();
   const db = await dbPromise;
   const row = await db.getFirstAsync('SELECT data FROM orders_local WHERE id = ?', orderId);
   if (!row) throw new Error('Order not found. Please refresh and try again.');
-  const order = { ...JSON.parse(row.data), status };
+  const order = { ...JSON.parse(row.data), status, updatedAt: new Date().toISOString(), ...(String(status).toLowerCase().includes('cancel') ? { demoTracking: false } : {}) };
   const now = new Date().toISOString();
   await db.withTransactionAsync(async () => {
     await db.runAsync('UPDATE orders_local SET data = ?, synced = 0 WHERE id = ?', JSON.stringify(order), orderId);
@@ -251,6 +246,36 @@ export async function cacheOrderLocally(order) {
       item.id, order.id, JSON.stringify(item),
     );
   }
+}
+
+export async function persistOrderLocally(order) {
+  if (!order?.id || !order?.userId) throw new Error('Order details are incomplete.');
+  await setupDatabase();
+  const db = await dbPromise;
+  const now = new Date().toISOString();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'INSERT INTO orders_local (id, data, synced, created_at) VALUES (?, ?, 0, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, synced = 0',
+      order.id, JSON.stringify(order), order.createdAt || now,
+    );
+    await db.runAsync(
+      'INSERT INTO pending_sync (id, table_name, record_id, operation, payload, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET operation = excluded.operation, payload = excluded.payload, created_at = excluded.created_at',
+      `orders:${order.id}`, 'orders', order.id, 'upsert', JSON.stringify(order), now,
+    );
+  });
+  return order;
+}
+
+export async function refreshDemoOrderStatuses(userId, now = Date.now()) {
+  const orders = await getLocalOrders(userId);
+  for (const order of orders) {
+    if (!order.demoTracking || String(order.status || '').toLowerCase().includes('cancel')) continue;
+    const nextStatus = getDemoOrderStatus(order, now);
+    if (nextStatus !== order.status) {
+      await persistOrderLocally({ ...order, status: nextStatus, updatedAt: new Date(now).toISOString() });
+    }
+  }
+  return getLocalOrders(userId);
 }
 
 export async function getLocalCart(userId, groupId = null) {

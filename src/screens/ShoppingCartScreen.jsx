@@ -5,19 +5,14 @@ import ScreenHeader from '../components/ScreenHeader';
 import { icons } from '../constants/images';
 import useShoppingCartViewModel from '../viewmodels/useShoppingCartViewModel';
 import { colors, radius, spacing, typography } from '../theme/theme';
-import { formatPrice } from '../utils/format';
-
-function sumItems(items) {
-  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-}
 
 function ItemRow({ item, onDecrease, onIncrease, onRemove, editable = true }) {
   return (
     <View style={styles.itemRow}>
       <View style={styles.itemInfo}>
         <Text style={styles.itemName}>{item.name}</Text>
-        <Text style={styles.itemPrice}>{formatPrice(item.price)} each</Text>
-        <Text style={styles.lineTotal}>{formatPrice(item.price * item.quantity)}</Text>
+        <Text style={styles.itemPrice}>{item.priceLabel} each</Text>
+        <Text style={styles.lineTotal}>{item.lineTotalLabel}</Text>
       </View>
 
       {editable ? (
@@ -53,8 +48,6 @@ export default function ShoppingCartScreen({
   groupParticipants = [],
 }) {
   const { state } = useShoppingCartViewModel({ cartItems, groupParticipants, userName, isGroupOrder });
-  const ownTotal = state.ownTotal;
-  const membersTotal = state.othersTotal;
   const hasItems = state.hasItems;
 
   return (
@@ -91,11 +84,11 @@ export default function ShoppingCartScreen({
                     {state.participantLabel}
                   </Text>
                 </View>
-                <Text style={styles.subtotal}>{formatPrice(ownTotal)}</Text>
+                <Text style={styles.subtotal}>{state.ownTotalLabel}</Text>
               </View>
 
               {cartItems.length ? (
-                cartItems.map((item) => (
+                state.cartRows.map((item) => (
                   <ItemRow
                     key={item.cartItemId}
                     item={item}
@@ -109,7 +102,7 @@ export default function ShoppingCartScreen({
               )}
             </View>
 
-            {isGroupOrder && groupParticipants.map((member) => (
+            {isGroupOrder && state.memberRows.map((member) => (
               <View key={member.userId} style={styles.sectionCard}>
                 <View style={styles.participantHeading}>
                   <View style={[styles.avatar, styles.memberAvatar]}>
@@ -119,7 +112,7 @@ export default function ShoppingCartScreen({
                     <Text style={styles.participantName}>{member.name}</Text>
                     <Text style={styles.muted}>Participant</Text>
                   </View>
-                  <Text style={styles.subtotal}>{formatPrice(sumItems(member.items))}</Text>
+                  <Text style={styles.subtotal}>{member.totalLabel}</Text>
                 </View>
                 {member.items.map((item) => <ItemRow key={item.cartItemId} item={item} editable={false} />)}
                 {member.items.length === 0 ? <Text style={styles.emptyOwn}>No items added yet.</Text> : null}
@@ -129,7 +122,7 @@ export default function ShoppingCartScreen({
             <View style={styles.totalCard}>
               <View style={styles.totalRow}>
                 <Text style={styles.totalLabel}>Food subtotal</Text>
-                <Text style={styles.totalValue}>{formatPrice(ownTotal + membersTotal)}</Text>
+                <Text style={styles.totalValue}>{state.groupTotalLabel}</Text>
               </View>
               <Text style={styles.muted}>Delivery and final fees are shown in the order summary.</Text>
             </View>

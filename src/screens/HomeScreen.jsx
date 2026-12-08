@@ -13,8 +13,6 @@ import { cuisineImages, icons } from '../constants/images';
 import { colors, spacing, typography } from '../theme/theme';
 import useHomeViewModel from '../viewmodels/useHomeViewModel';
 
-
-
 export default function HomeScreen({
   user,
   cartCount,

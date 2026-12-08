@@ -31,7 +31,7 @@ export default function useProfileViewModel({ user, onSave } = {}) {
       if (saved === false) throw new Error('Your profile could not be saved. Please try again.');
       return true;
     } catch (error) {
-      setFormError(error?.message || 'Your profile could not be saved. Please try again.');
+      setFormError('Your profile could not be saved right now. Please try again.');
       return false;
     } finally {
       setIsSaving(false);

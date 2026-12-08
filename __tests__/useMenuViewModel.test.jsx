@@ -1,4 +1,3 @@
-
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { menuItems, providers } from '../src/data/mockData';
 import { createMockDataSource } from '../src/data/mockDataSource';
@@ -18,8 +17,6 @@ function source(overrides = {}) {
   setDataSource(s);
   return s;
 }
-
-
 async function setup(...args) {
   const providerId = args.length ? args[0] : 'p1';
   const navigation = args[1] ?? {};
@@ -41,7 +38,7 @@ describe('loading a menu', () => {
     const view = await renderHook(() => useMenuViewModel({ providerId: 'p1' }));
     expect(view.result.current.state.status).toBe('loading');
     expect(view.result.current.state.title).toBe('Menu');
-    expect(view.result.current.state.restaurantAvailable).toBe(false); 
+    expect(view.result.current.state.restaurantAvailable).toBe(false);
 
     await waitFor(() => expect(view.result.current.state.status).toBe('ready'));
     const { state } = view.result.current;
@@ -118,11 +115,11 @@ describe('restaurant availability', () => {
     const open = await setup('p1');
     expect(open.result.current.state.showUnavailableBanner).toBe(false);
 
-    const closed = await setup('p4'); 
+    const closed = await setup('p4');
     expect(closed.result.current.state.status).toBe('ready');
     expect(closed.result.current.state.restaurantAvailable).toBe(false);
     expect(closed.result.current.state.showUnavailableBanner).toBe(true);
-    expect(closed.result.current.state.sections.length).toBeGreaterThan(0); 
+    expect(closed.result.current.state.sections.length).toBeGreaterThan(0);
   });
 });
 
@@ -150,7 +147,7 @@ describe('selecting food items and the details modal', () => {
     let unavailable;
     let foreign;
     await act(async () => {
-      unavailable = result.current.actions.selectItem(itemById(result.current, 'm104')); 
+      unavailable = result.current.actions.selectItem(itemById(result.current, 'm104'));
       foreign = result.current.actions.selectItem(menuItems.find((i) => i.menuItemId === 'm201'));
     });
     expect(unavailable).toBe(false);
@@ -162,7 +159,7 @@ describe('selecting food items and the details modal', () => {
     const { result } = await setup('p4');
 
     await act(async () => {
-      result.current.actions.selectItem(itemById(result.current, 'm402')); 
+      result.current.actions.selectItem(itemById(result.current, 'm402'));
     });
     expect(result.current.state.selectedItem).toMatchObject({ menuItemId: 'm402' });
     expect(result.current.state.selectedItemOrderable).toBe(false);
@@ -207,7 +204,7 @@ describe('Add to Cart rules', () => {
       message: ITEM_NOT_ORDERABLE_MESSAGE,
     });
     expect(open.result.current.actions.addToCart({ menuItemId: 'does-not-exist' }).ok).toBe(false);
-    expect(open.result.current.actions.addToCart().ok).toBe(false); 
+    expect(open.result.current.actions.addToCart().ok).toBe(false);
 
     const closed = await setup('p4', { onAddToCart });
     expect(closed.result.current.actions.addToCart(itemById(closed.result.current, 'm402')).ok).toBe(false);
@@ -228,9 +225,6 @@ describe('Add to Cart rules', () => {
 
     const early = await renderHook(() => useMenuViewModel({ providerId: 'p1', navigation: { onAddToCart: jest.fn() } }));
     expect(early.result.current.actions.addToCart(menuItems[0]).ok).toBe(false);
-
-    
-    
     await waitFor(() => expect(early.result.current.state.status).toBe('ready'));
   });
 });

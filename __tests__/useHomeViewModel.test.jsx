@@ -1,4 +1,3 @@
-
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { providers } from '../src/data/mockData';
 import { resetDataSource, setDataSource } from '../src/repositories/restaurantRepository';
@@ -10,9 +9,6 @@ function deferred() {
   const promise = new Promise((res) => { resolve = res; });
   return { promise, resolve };
 }
-
-
-
 function useSource(fetchProviders) {
   const spy = jest.fn(fetchProviders);
   setDataSource({ fetchProviders: spy });
@@ -21,8 +17,6 @@ function useSource(fetchProviders) {
 
 const flush = () => act(async () => {});
 const ids = (section) => section.items.map((restaurant) => restaurant.providerId);
-
-
 async function setup(props = {}) {
   const renders = [];
   const view = await renderHook(
@@ -48,7 +42,7 @@ beforeEach(() => {
   useSource(async () => providers);
 });
 afterEach(async () => {
-  await flush(); 
+  await flush();
   jest.restoreAllMocks();
   resetDataSource();
 });
@@ -61,7 +55,7 @@ describe('loading and success', () => {
 
     expect(vm().state.cuisines).toMatchObject({ status: 'loading', items: [], isEmpty: false, error: null });
     expect(vm().state.featured).toMatchObject({ status: 'loading', items: [], isEmpty: false, error: null });
-    await act(async () => gate.resolve(providers)); 
+    await act(async () => gate.resolve(providers));
   });
 
   test('cuisines load as names only (artwork is a View concern), in first-seen order', async () => {
@@ -80,8 +74,8 @@ describe('loading and success', () => {
 
     expect(vm().state.featured.status).toBe('ready');
     expect(ids(vm().state.featured)).toEqual(['p1', 'p2', 'p3', 'p5']);
-    expect(ids(vm().state.featured)).not.toContain('p4'); 
-    expect(ids(vm().state.featured)).not.toContain('p7'); 
+    expect(ids(vm().state.featured)).not.toContain('p4');
+    expect(ids(vm().state.featured)).not.toContain('p7');
     expect(vm().state.featured.items[0]).toMatchObject({ name: 'Cairo Koshary House', cuisine: 'Egyptian', isAvailable: true });
     vm().state.featured.items.forEach((restaurant) => expect(restaurant.isAvailable).toBe(true));
   });
@@ -94,7 +88,7 @@ describe('loading and success', () => {
       return gate.promise;
     });
     const { vm } = await setup();
-    expect(gates).toHaveLength(2); 
+    expect(gates).toHaveLength(2);
 
     await act(async () => gates[0].resolve(providers));
     expect(vm().state.cuisines.status).toBe('ready');
@@ -132,7 +126,7 @@ describe('repository failures and Retry', () => {
     let call = 0;
     useSource(async () => {
       call += 1;
-      if (call === 1) throw sourceError(ERROR_CODES.NETWORK); 
+      if (call === 1) throw sourceError(ERROR_CODES.NETWORK);
       return providers;
     });
     const { vm } = await setup();
@@ -155,10 +149,10 @@ describe('repository failures and Retry', () => {
     failing = false;
     await act(async () => vm().actions.retryCuisines());
     await flush();
-    expect(spy).toHaveBeenCalledTimes(3); 
+    expect(spy).toHaveBeenCalledTimes(3);
     expect(vm().state.cuisines.status).toBe('ready');
     expect(vm().state.cuisines.items).toHaveLength(7);
-    expect(vm().state.featured.status).toBe('error'); 
+    expect(vm().state.featured.status).toBe('error');
 
     await act(async () => vm().actions.retryFeatured());
     await flush();
@@ -211,7 +205,7 @@ describe('the featured limit input', () => {
     expect(vm().state.featured.status).toBe('error');
     expect(vm().state.featured.error.code).toBe(ERROR_CODES.INVALID_INPUT);
     expect(vm().state.featured.canRetry).toBe(false);
-    expect(vm().state.cuisines.status).toBe('ready'); 
+    expect(vm().state.cuisines.status).toBe('ready');
   });
 });
 
@@ -228,14 +222,14 @@ describe('stale data protection', () => {
     expect(afterChange.length).toBeGreaterThan(0);
     afterChange.forEach((render) => {
       expect(render.featuredLimit).toBe(2);
-      expect(render.featuredCount).not.toBe(4); 
+      expect(render.featuredCount).not.toBe(4);
     });
     expect(afterChange[0]).toMatchObject({ featuredStatus: 'loading', featuredCount: 0 });
-    expect(view.vm().state.cuisines.status).toBe('ready'); 
+    expect(view.vm().state.cuisines.status).toBe('ready');
   });
 
   test('an error for the old input is never shown for the new input, not even for one render', async () => {
-    const view = await setup({ featuredLimit: 0 }); 
+    const view = await setup({ featuredLimit: 0 });
     expect(view.vm().state.featured.error.code).toBe(ERROR_CODES.INVALID_INPUT);
     const before = view.renders.length;
 
@@ -253,13 +247,13 @@ describe('stale data protection', () => {
       gates.push(gate);
       return gate.promise;
     });
-    const view = await setup({ featuredLimit: 4 }); 
-    await view.rerender({ featuredLimit: 2, navigation: {} }); 
+    const view = await setup({ featuredLimit: 4 });
+    await view.rerender({ featuredLimit: 2, navigation: {} });
     expect(gates).toHaveLength(3);
 
-    await act(async () => gates[2].resolve(providers)); 
+    await act(async () => gates[2].resolve(providers));
     await waitFor(() => expect(view.vm().state.featured.items).toHaveLength(2));
-    await act(async () => gates[1].resolve(providers)); 
+    await act(async () => gates[1].resolve(providers));
     await act(async () => gates[0].resolve(providers));
 
     expect(view.vm().state.featured.items).toHaveLength(2);
@@ -284,7 +278,6 @@ describe('stale data protection', () => {
 describe('greeting', () => {
   test('uses the display name, or a friendly fallback', async () => {
     expect((await setup({ displayName: 'Nour' })).vm().state.greeting).toBe('Hello, Nour');
-    
     for (const bad of [undefined, null, '', '   ', 42]) {
       expect((await setup({ displayName: bad })).vm().state.greeting).toBe('Hello, there');
     }
@@ -315,7 +308,7 @@ describe('navigation actions (callback signatures preserved)', () => {
     actions.openProfile();
 
     expect(nav.onSearchPress).toHaveBeenCalledTimes(1);
-    expect(nav.onSearchPress).toHaveBeenCalledWith(); 
+    expect(nav.onSearchPress).toHaveBeenCalledWith();
     expect(nav.onCuisinePress).toHaveBeenCalledWith('Egyptian');
     expect(nav.onBrowsePress).toHaveBeenCalledWith();
     expect(nav.onProviderPress).toHaveBeenCalledWith('p2');

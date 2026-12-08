@@ -14,7 +14,13 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION"
       ],
-      "package": "com.sharedfoodorder.app"
+      "package": "com.sharedfoodorder.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png",
+        "backgroundColor": "#F6F3EE"
+      }
     },
     "plugins": [
       [
@@ -28,7 +34,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow $(PRODUCT_NAME) to scan group invitation QR codes and attach photos to complaints.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to scan group invitation QR codes.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

@@ -14,7 +14,7 @@ import {
   initializeGroupRepository,
   listGroupsForUser,
 } from './src/repositories/groupRepository';
-import { setupDatabase, getLocalCart, getLocalOrders, saveCartLocally } from './src/services/database';
+import { setupDatabase, getLocalCart, refreshDemoOrderStatuses, saveCartLocally } from './src/services/database';
 import { getCurrentUser, listenToAuthChanges, signOut, startAuthRefresh, stopAuthRefresh, updateUserProfile } from './src/services/authService';
 import { isSupabaseConfigured } from './src/services/supabase';
 import { createOrder } from './src/repositories/orderRepository';
@@ -29,6 +29,7 @@ import {
 import BrowseRestaurantsScreen from './src/screens/BrowseRestaurantsScreen';
 import CreateGroupOrderScreen from './src/screens/CreateGroupOrderScreen';
 import DeliveryAddressScreen from './src/screens/DeliveryAddressScreen';
+import SavedAddressesScreen from './src/screens/SavedAddressesScreen';
 import GroupOrderDetailsScreen from './src/screens/GroupOrderDetailsScreen';
 import GroupOrderSummaryScreen from './src/screens/GroupOrderSummaryScreen';
 import HomeScreen from './src/screens/HomeScreen';
@@ -48,6 +49,7 @@ import UserProfileScreen from './src/screens/UserProfileScreen';
 import MyGroupsScreen from './src/screens/MyGroupsScreen';
 import ComplaintsScreen from './src/screens/ComplaintsScreen';
 import NearbyRestaurantsScreen from './src/screens/NearbyRestaurantsScreen';
+import { getDefaultAddress, normalizeSavedAddresses, upsertAddress } from './src/utils/addressBook';
 
 const TAB_SCREENS = ['home', 'orderHistory', 'settings'];
 
@@ -129,13 +131,11 @@ export default function App() {
     setGroupCartItems([]);
     setCartRestaurantId(savedCart[0]?.providerId ?? null);
     try {
-      const savedOrders = isSupabaseConfigured
-        ? await pullOrdersForUser(authenticatedUser.userId)
-        : await getLocalOrders(authenticatedUser.userId);
-      setOrders(savedOrders);
+      if (isSupabaseConfigured) await pullOrdersForUser(authenticatedUser.userId);
+      setOrders(await refreshDemoOrderStatuses(authenticatedUser.userId));
     } catch (error) {
       console.warn('Unable to refresh order history. Showing saved orders from this device.', error?.code);
-      try { setOrders(await getLocalOrders(authenticatedUser.userId)); } catch { setOrders([]); }
+      try { setOrders(await refreshDemoOrderStatuses(authenticatedUser.userId)); } catch { setOrders([]); }
     }
     cartLoadedRef.current = true;
     syncPending().catch((error) => console.warn('Some changes are waiting to sync. Please try again later.', error?.code));
@@ -143,7 +143,10 @@ export default function App() {
   };
 
   const handleAuthenticated = async (authenticatedUser) => {
-    await loadUserData(authenticatedUser);
+    const accountUser = isSupabaseConfigured
+      ? await getCurrentUser().catch(() => null)
+      : null;
+    await loadUserData(accountUser || authenticatedUser);
   };
 
   const handleSignOut = async () => {
@@ -306,50 +309,56 @@ export default function App() {
     const provider = getProviderById(providerId);
 
     if (!provider || !provider.isAvailable || !item.isAvailable) {
-      Alert.alert(
-        'Item unavailable',
-        'This item cannot be added to your order right now.'
-      );
+      Alert.alert('Item unavailable', 'This item is not available right now. Please choose another item.');
       return;
     }
+
+    const addItem = (replaceExisting = false) => {
+      setActiveRestaurant(provider);
+      setCartRestaurantId(providerId);
+      setCartItems((previous) => {
+        const currentItems = replaceExisting ? [] : previous;
+        const existing = currentItems.find((line) => line.menuItemId === item.menuItemId);
+        if (existing) {
+          return currentItems.map((line) => line.menuItemId === item.menuItemId
+            ? { ...line, quantity: line.quantity + 1 }
+            : line);
+        }
+        return [
+          ...currentItems,
+          {
+            cartItemId: `${activeCartGroupRef.current || 'solo'}-${user?.userId || 'guest'}-${item.menuItemId}`,
+            groupId: activeCartGroupRef.current || null,
+            menuItemId: item.menuItemId,
+            name: item.name,
+            price: item.price,
+            quantity: 1,
+            providerId,
+          },
+        ];
+      });
+    };
 
     if (cartRestaurantId && cartRestaurantId !== providerId && cartItems.length > 0) {
+      if (isGroupOrder) {
+        Alert.alert(
+          'This group order uses one restaurant',
+          'Please add items from the restaurant selected for this group order.'
+        );
+        return;
+      }
       Alert.alert(
-        'Different restaurant',
-        'Your cart already contains items from another restaurant. Clear the existing cart before ordering from a different restaurant.'
+        'Change restaurant?',
+        `Your cart contains items from ${cartRestaurant?.name || 'another restaurant'}. Would you like to remove them and add an item from ${provider.name}?`,
+        [
+          { text: 'Keep current cart', style: 'cancel' },
+          { text: 'Replace cart', style: 'destructive', onPress: () => addItem(true) },
+        ]
       );
       return;
     }
 
-    setActiveRestaurant(provider);
-    if (cartItems.length === 0) setCartRestaurantId(providerId);
-
-    setCartItems((previous) => {
-      const existing = previous.find(
-        (line) => line.menuItemId === item.menuItemId
-      );
-
-      if (existing) {
-        return previous.map((line) =>
-          line.menuItemId === item.menuItemId
-            ? { ...line, quantity: line.quantity + 1 }
-            : line
-        );
-      }
-
-      return [
-        ...previous,
-        {
-          cartItemId: `${activeCartGroupRef.current || 'solo'}-${user?.userId || 'guest'}-${item.menuItemId}`,
-          groupId: activeCartGroupRef.current || null,
-          menuItemId: item.menuItemId,
-          name: item.name,
-          price: item.price,
-          quantity: 1,
-          providerId,
-        },
-      ];
-    });
+    addItem(false);
   };
 
   const changeCartQuantity = (cartItemId, amount) => {
@@ -368,6 +377,20 @@ export default function App() {
       if (next.length === 0) setCartRestaurantId(null);
       return next;
     });
+  };
+
+  const persistAddressBook = async (addresses, defaultAddressId) => {
+    const nextAddresses = [...addresses];
+    const selectedDefault = nextAddresses.find((address) => address.id === defaultAddressId) || nextAddresses[0] || null;
+    const updatedUser = await updateUserProfile({
+      ...user,
+      savedAddresses: nextAddresses,
+      defaultAddressId: selectedDefault?.id || null,
+      savedAddress: selectedDefault,
+      phone: selectedDefault?.phone || user?.phone || '',
+    });
+    setUser(updatedUser);
+    return updatedUser;
   };
 
   const renderRoute = ({ name, params }) => {
@@ -454,7 +477,7 @@ export default function App() {
               navigate('details', { providerId: provider.providerId })
             }
             onStartGroup={(provider) => {
-              
+
               navigate('createGroup', { providerId: provider.providerId });
             }}
           />
@@ -553,6 +576,7 @@ export default function App() {
             userId={user?.userId}
             userName={user?.displayName || 'You'}
             isGroupOrder={isGroupOrder}
+            restaurant={cartRestaurant}
             restaurantName={cartRestaurant?.name ?? 'Your restaurant'}
             readOnly={Boolean(params.readOnly)}
             canCheckout={!isGroupOrder || (() => {
@@ -567,13 +591,18 @@ export default function App() {
       case 'deliveryAddress':
         return (
           <DeliveryAddressScreen
-            initialAddress={user?.savedAddress}
+            initialAddress={getDefaultAddress(user)}
+            savedAddresses={normalizeSavedAddresses(user)}
+            defaultAddressId={user?.defaultAddressId || getDefaultAddress(user)?.id}
             onBack={goBack}
-            onConfirm={async (address, shouldSaveAddress = true) => {
+            onConfirm={async (address, shouldSaveAddress = true,  paymentMethod = 'cash_on_delivery') => {
               try {
+                let activeUser = user;
+                let orderAddress = address;
                 if (shouldSaveAddress) {
-                  const updatedUser = await updateUserProfile({ ...user, savedAddress: address, phone: address.phone || user?.phone || '' });
-                  setUser(updatedUser);
+                  const result = upsertAddress(normalizeSavedAddresses(user), address);
+                  orderAddress = result.address;
+                  activeUser = await persistAddressBook(result.addresses, result.address.id);
                 }
                 if (isGroupOrder) {
                   const group = getGroupDetails(activeCartGroupId);
@@ -587,7 +616,7 @@ export default function App() {
                       ...cartItems.map((item) => ({ ...item, userId: user?.userId, userName: user?.displayName || 'You' })),
                     ]
                   : cartItems;
-                const order = await createOrder({ user, restaurant: cartRestaurant, items: itemsForOrder, deliveryAddress: address, groupId: activeCartGroupId });
+                const order = await createOrder({ user: activeUser, restaurant: cartRestaurant, items: itemsForOrder, deliveryAddress: orderAddress, groupId: activeCartGroupId, paymentMethod });
                 if (isGroupOrder && activeCartGroupId) {
                   try {
                     finalizeGroup(activeCartGroupId, user);
@@ -598,9 +627,12 @@ export default function App() {
                     Alert.alert('Order placed', 'Your order was saved, but the group status could not be updated. Open My Groups and refresh to check it.');
                   }
                 }
+                setCartItems([]);
+                setCartRestaurantId(null);
+                setGroupCartItems([]);
                 setCurrentOrder(order);
                 setOrders((previous) => [order, ...previous]);
-                setDeliveryAddress(address);
+                setDeliveryAddress(orderAddress);
                 navigate('orderTracking');
               } catch (error) {
                 throw new Error(error?.message || 'Unable to place order. Please try again.');
@@ -614,6 +646,7 @@ export default function App() {
           <OrderTrackingScreen
             address={deliveryAddress}
             order={currentOrder}
+            restaurant={currentOrder ? getProviderById(currentOrder.restaurantId) : activeRestaurant}
             onBack={goBack}
             onOrderUpdate={(updatedOrder) => {
               setCurrentOrder(updatedOrder);
@@ -645,14 +678,9 @@ export default function App() {
             user={user}
             onBack={goBack}
             onSave={async (updatedUser) => {
-              try {
-                const savedUser = await updateUserProfile(updatedUser);
-                setUser(savedUser);
-                return true;
-              } catch (error) {
-                Alert.alert('Could not save profile', 'Your changes could not be saved. Please check your connection and try again.');
-                return false;
-              }
+              const savedUser = await updateUserProfile(updatedUser);
+              setUser(savedUser);
+              return true;
             }}
           />
         );
@@ -699,15 +727,43 @@ export default function App() {
 
       case 'savedAddress':
         return (
+          <SavedAddressesScreen
+            addresses={normalizeSavedAddresses(user)}
+            defaultAddressId={user?.defaultAddressId || getDefaultAddress(user)?.id}
+            onBack={goBack}
+            onAdd={() => navigate('addressEditor', { mode: 'add' })}
+            onEdit={(address) => navigate('addressEditor', { mode: 'edit', address })}
+            onSetDefault={async (address) => {
+              try {
+                await persistAddressBook(normalizeSavedAddresses(user), address.id);
+              } catch (error) {
+                Alert.alert('Could not update address', 'Your address could not be updated right now. Please try again.');
+              }
+            }}
+            onDelete={async (address) => {
+              try {
+                const remaining = normalizeSavedAddresses(user).filter((item) => item.id !== address.id);
+                const currentDefault = user?.defaultAddressId || getDefaultAddress(user)?.id;
+                const nextDefault = currentDefault === address.id ? remaining[0]?.id || null : currentDefault;
+                await persistAddressBook(remaining, nextDefault);
+              } catch (error) {
+                Alert.alert('Could not delete address', 'Your address could not be deleted right now. Please try again.');
+              }
+            }}
+          />
+        );
+
+      case 'addressEditor':
+        return (
           <DeliveryAddressScreen
-            initialAddress={user?.savedAddress}
+            initialAddress={params.address || null}
             mode="saved"
             onBack={goBack}
             onConfirm={async (address) => {
-              const updatedUser = await updateUserProfile({ ...user, savedAddress: address, phone: address.phone || user?.phone || '' });
-              setUser(updatedUser);
-              Alert.alert('Address saved', 'Your delivery address has been saved to your profile.');
-              resetTo('settings');
+              const result = upsertAddress(normalizeSavedAddresses(user), address);
+              const currentDefault = user?.defaultAddressId || getDefaultAddress(user)?.id;
+              await persistAddressBook(result.addresses, currentDefault || result.address.id);
+              goBack();
             }}
           />
         );

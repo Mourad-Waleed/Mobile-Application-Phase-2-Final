@@ -1,5 +1,3 @@
-
-
 import { createMockDataSource } from '../src/data/mockDataSource';
 import {
   fetchCuisines,
@@ -8,6 +6,7 @@ import {
   fetchRestaurants,
   getMenuSections,
   getProviderById,
+  mapSupabaseRestaurantRow,
   getProviders,
   resetDataSource,
   searchProviders,
@@ -30,6 +29,33 @@ describe('existing sync exports are unchanged', () => {
     expect(getProviderById('nope')).toBeNull();
     expect(searchProviders({ query: 'grill' }).map((p) => p.providerId)).toEqual(['p2']);
     expect(getMenuSections('p1').map((s) => s.title)).toEqual(['Mains', 'Desserts', 'Drinks']);
+  });
+});
+
+describe('Supabase restaurant row mapping', () => {
+  test('uses labelled approximate coordinates and delivery metadata for seeded rows without those columns', () => {
+    const restaurant = mapSupabaseRestaurantRow({
+      id: 'p1',
+      name: 'Cairo Koshary House',
+      cuisine: 'Egyptian',
+      address: 'Street 90, Fifth Settlement, New Cairo',
+      is_available: true,
+    });
+    expect(restaurant.latitude).toBe(30.01);
+    expect(restaurant.longitude).toBe(31.49);
+    expect(restaurant.locationSource).toBe('demo-district');
+    expect(restaurant.deliveryTime).toBeTruthy();
+  });
+
+  test('prefers valid stored coordinates and does not treat null as zero', () => {
+    const stored = mapSupabaseRestaurantRow({ id: 'new-1', name: 'New Place', latitude: '31.2', longitude: '29.9', is_available: true });
+    expect(stored.latitude).toBe(31.2);
+    expect(stored.longitude).toBe(29.9);
+    expect(stored.locationSource).toBe('restaurant-record');
+
+    const missing = mapSupabaseRestaurantRow({ id: 'new-2', name: 'Unmapped Place', latitude: null, longitude: null, is_available: true });
+    expect(missing.latitude).toBeUndefined();
+    expect(missing.longitude).toBeUndefined();
   });
 });
 

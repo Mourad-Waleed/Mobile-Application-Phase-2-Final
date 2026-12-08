@@ -1,12 +1,10 @@
 
 
-
 export const GROUP_STATUS = {
   open: 'Open',
   finalized: 'Finalized',
   cancelled: 'Cancelled',
 };
-
 
 export const CODE_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_LENGTH = 6;
@@ -44,7 +42,6 @@ export const CREATE_BLOCKER = {
   pastDeadline: 'past_deadline',
 };
 
-
 export class GroupRuleError extends Error {
   constructor({ reason, message }) {
     super(message);
@@ -53,8 +50,6 @@ export class GroupRuleError extends Error {
   }
 }
 
-
-
 export class GroupRepositoryError extends Error {
   constructor(cause) {
     super('Something went wrong while working with this group. Please try again.');
@@ -62,7 +57,6 @@ export class GroupRepositoryError extends Error {
     this.cause = cause;
   }
 }
-
 
 export function isValidUser(user) {
   if (user === null || typeof user !== 'object') return false;
@@ -75,8 +69,6 @@ export function isValidUser(user) {
   );
 }
 
-
-
 export function getGroupNameError(groupName) {
   const value = typeof groupName === 'string' ? groupName.trim() : '';
   if (!value) return 'Please enter a group name.';
@@ -88,7 +80,6 @@ export function getGroupNameError(groupName) {
   }
   return null;
 }
-
 
 export function getDeliveryNotesError(deliveryNotes) {
   if (deliveryNotes === undefined || deliveryNotes === null) return null;
@@ -113,7 +104,6 @@ export function generateCode(isTaken, random = Math.random) {
   } while (isTaken(code));
   return code;
 }
-
 
 export function getCreateBlocker(
   { organizer, provider, deadlineAt, groupName, deliveryNotes },
@@ -157,8 +147,6 @@ export function getCreateBlocker(
   return null;
 }
 
-
-
 export function buildGroup({
   code,
   groupName,
@@ -183,7 +171,6 @@ export function buildGroup({
   };
 }
 
-
 export function getCloseBlocker(group, user) {
   if (!isValidUser(user)) {
     return {
@@ -203,13 +190,10 @@ export function getCloseBlocker(group, user) {
   }
   return null;
 }
-
-
 export function isGroupExpired(group, now = new Date()) {
   if (!group?.deadlineAt) return false;
   return new Date(group.deadlineAt).getTime() <= now.getTime();
 }
-
 
 function getMemberBlocker(group, userId, messages) {
   if (!group) return { message: 'Group not found.' };
@@ -220,14 +204,12 @@ function getMemberBlocker(group, userId, messages) {
   return null;
 }
 
-
 export function getGroupAccessBlocker(group, userId) {
   return getMemberBlocker(group, userId, {
     signedOut: 'Please sign in to view this group.',
     notMember: 'Only people in this group can view it.',
   });
 }
-
 
 export function getParticipantsBlocker(group, userId) {
   return getMemberBlocker(group, userId, {
@@ -236,20 +218,14 @@ export function getParticipantsBlocker(group, userId) {
   });
 }
 
-
-
 export function getGroupStatusLabel(group, now = new Date()) {
   if (group.status === GROUP_STATUS.open && isGroupExpired(group, now)) return 'Expired';
   return group.status;
 }
 
-
 export function isGroupAcceptingMembers(group, now = new Date()) {
   return group.status === GROUP_STATUS.open && !isGroupExpired(group, now);
 }
-
-
-
 
 export function getJoinBlocker(group, userId, now = new Date(), provider = group?.provider) {
   if (!group) {
@@ -286,7 +262,6 @@ export function getJoinBlocker(group, userId, now = new Date(), provider = group
           : 'You have already joined this group.',
     };
   }
-  
   if (participantIds.size >= MAX_PARTICIPANTS) {
     return {
       reason: JOIN_BLOCKER.full,

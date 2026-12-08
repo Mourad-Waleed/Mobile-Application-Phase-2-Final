@@ -2,9 +2,6 @@ import { ERROR_CODES, isRetryable } from '../utils/errors';
 import EmptyState from './EmptyState';
 import ErrorState from './ErrorState';
 
-
-
-
 export default function RestaurantLoadError({ error, onRetry, failureTitle = 'Could not load this page' }) {
   if (error.code === ERROR_CODES.INVALID_ID) {
     return <EmptyState title="Invalid restaurant" message={error.message} />;

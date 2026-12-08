@@ -1,65 +1,368 @@
+
 import { useEffect, useRef, useState } from 'react';
-import { subscribeToOrder } from '../repositories/orderRepository';
-import { cacheOrderLocally } from '../services/database';
+import { cancelOrder, subscribeToOrder } from '../repositories/orderRepository';
+import { persistOrderLocally } from '../services/database';
+import { fetchDrivingRoute } from '../services/directionsService';
+import { syncPending } from '../services/syncService';
+import { getDemoOrderStatus, getOrderStatusStep } from '../utils/orderStatus';
 
 const ORDER_STEPS = [
-  { title: 'Order placed', detail: 'Your order has been saved.' },
-  { title: 'Preparing', detail: 'The restaurant is preparing the order.' },
-  { title: 'Out for delivery', detail: 'The order is on its way.' },
-  { title: 'Delivered', detail: 'The order has been delivered.' },
+  { title: 'Order placed', detail: 'Your order has been received.' },
+  { title: 'Preparing', detail: 'The restaurant is preparing your order.' },
+  { title: 'Out for delivery', detail: 'Your order is on its way to you.' },
+  { title: 'Delivered', detail: 'Your order has been delivered.' },
 ];
 
-function getStatusIndex(status) {
-  const value = String(status || '').toLowerCase();
-  if (value.includes('deliver')) return 3;
-  if (value.includes('out for')) return 2;
-  if (value.includes('prepar')) return 1;
-  if (value.includes('cancel')) return -1;
-  return 0;
+const EMPTY_DELIVERY_ROUTE = {
+  status: 'idle',
+  coordinates: [],
+  distanceMeters: null,
+  durationSeconds: null,
+  error: null,
+};
+
+function isDeliveredStatus(status) {
+  return getOrderStatusStep(status) === 3;
 }
 
-export default function useOrderTrackingViewModel({ order, address, onOrderUpdate } = {}) {
+export default function useOrderTrackingViewModel({
+  order,
+  address,
+  restaurant,
+  onOrderUpdate,
+} = {}) {
+  const initiallyDelivered = isDeliveredStatus(order?.status);
+
   const [trackedOrder, setTrackedOrder] = useState(order || null);
+  const [liveStatusReceived, setLiveStatusReceived] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const [deliveryRoute, setDeliveryRoute] = useState(EMPTY_DELIVERY_ROUTE);
+  const [deliveryArrived, setDeliveryArrived] = useState(initiallyDelivered);
+
   const onOrderUpdateRef = useRef(onOrderUpdate);
+  const lastPublishedRef = useRef(null);
+  const hasInitializedRef = useRef(false);
+  const deliveryArrivedRef = useRef(initiallyDelivered);
+
   onOrderUpdateRef.current = onOrderUpdate;
 
+
   useEffect(() => {
+    const alreadyDelivered = isDeliveredStatus(order?.status);
+
     setTrackedOrder(order || null);
+    setLiveStatusReceived(false);
+    setDeliveryRoute(EMPTY_DELIVERY_ROUTE);
+    setDeliveryArrived(alreadyDelivered);
+    setNow(Date.now());
+
+    deliveryArrivedRef.current = alreadyDelivered;
+    lastPublishedRef.current = null;
+    hasInitializedRef.current = false;
+
     return subscribeToOrder(order?.id, (update) => {
-      setTrackedOrder((current) => {
-        if (!current) return current;
-        const next = { ...current, status: update.status, updatedAt: update.updatedAt };
-        cacheOrderLocally(next).catch((error) => console.warn('The latest order status could not be cached.', error?.code));
-        onOrderUpdateRef.current?.(next);
-        return next;
-      });
+      if (!update.demoTracking) {
+        setLiveStatusReceived(true);
+      }
+
+
+      if (isDeliveredStatus(update.status)) {
+        deliveryArrivedRef.current = true;
+        setDeliveryArrived(true);
+      }
+
+      setTrackedOrder((current) =>
+        current
+          ? {
+              ...current,
+              status: update.status,
+              updatedAt: update.updatedAt || new Date().toISOString(),
+              demoTracking: Boolean(update.demoTracking),
+            }
+          : current,
+      );
     });
   }, [order?.id]);
 
-  const step = getStatusIndex(trackedOrder?.status);
-  const statusLabel = trackedOrder?.status || 'Order status unavailable';
-  const deliveryAddress = address || order?.deliveryAddress || null;
+
+  useEffect(() => {
+    if (!order?.id || order.id !== trackedOrder?.id) return;
+
+    if (
+      String(order.status || '').toLowerCase().includes('cancel') &&
+      trackedOrder.status !== order.status
+    ) {
+      setTrackedOrder(order);
+    }
+  }, [order?.id, order?.status, trackedOrder?.id, trackedOrder?.status]);
+
+  const demoTracking = Boolean(
+    trackedOrder?.demoTracking && !liveStatusReceived,
+  );
+
+
+  const timedDemoStatus = demoTracking
+    ? getDemoOrderStatus(trackedOrder, now)
+    : null;
+
+  const storedOrderIsDelivered = isDeliveredStatus(trackedOrder?.status);
+
+
+
+
+  const demoStatus = demoTracking
+    ? deliveryArrived || storedOrderIsDelivered
+      ? 'Delivered'
+      : getOrderStatusStep(timedDemoStatus) >= 3
+        ? 'Out for delivery'
+        : timedDemoStatus
+    : null;
+
+
+  useEffect(() => {
+    if (!demoTracking || deliveryArrived) return undefined;
+
+    const timer = setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [demoTracking, trackedOrder?.id, deliveryArrived]);
+
+
+  useEffect(() => {
+    if (
+      !demoTracking ||
+      !trackedOrder ||
+      !demoStatus ||
+      trackedOrder.status === demoStatus
+    ) {
+      return;
+    }
+
+    setTrackedOrder((current) => {
+      if (!current || current.status === demoStatus) return current;
+
+      return {
+        ...current,
+        status: demoStatus,
+        updatedAt: new Date(now).toISOString(),
+      };
+    });
+  }, [demoTracking, demoStatus, trackedOrder, now]);
+
+  const statusLabel = demoTracking
+    ? demoStatus
+    : trackedOrder?.status || 'Order status unavailable';
+
+  const step = getOrderStatusStep(statusLabel);
+  const deliveryAddress = address || trackedOrder?.deliveryAddress || null;
+  const isOutForDelivery = step === 2;
+
+
+  useEffect(() => {
+    if (!isOutForDelivery) {
+      setDeliveryRoute((current) =>
+        current.status === 'idle' ? current : EMPTY_DELIVERY_ROUTE,
+      );
+
+      return undefined;
+    }
+
+    let isCurrentRequest = true;
+
+    const controller =
+      typeof AbortController !== 'undefined'
+        ? new AbortController()
+        : null;
+
+    setDeliveryRoute({
+      status: 'loading',
+      coordinates: [],
+      distanceMeters: null,
+      durationSeconds: null,
+      error: null,
+    });
+
+    fetchDrivingRoute(
+      restaurant,
+      deliveryAddress,
+      controller ? { signal: controller.signal } : {},
+    )
+      .then((route) => {
+        if (!isCurrentRequest) return;
+
+        setDeliveryRoute({
+          status: 'success',
+          coordinates: route.coordinates,
+          distanceMeters: route.distanceMeters,
+          durationSeconds: route.durationSeconds,
+          error: null,
+        });
+      })
+      .catch((error) => {
+        if (!isCurrentRequest || error?.name === 'AbortError') return;
+
+        setDeliveryRoute({
+          status: 'error',
+          coordinates: [],
+          distanceMeters: null,
+          durationSeconds: null,
+          error:
+            error?.message || 'The road route could not be loaded.',
+        });
+      });
+
+    return () => {
+      isCurrentRequest = false;
+      controller?.abort();
+    };
+  }, [
+    trackedOrder?.id,
+    isOutForDelivery,
+    restaurant?.latitude,
+    restaurant?.longitude,
+    address?.latitude,
+    address?.longitude,
+    trackedOrder?.deliveryAddress?.latitude,
+    trackedOrder?.deliveryAddress?.longitude,
+  ]);
+
+
+  useEffect(() => {
+    if (!trackedOrder?.id) return;
+
+    const key = `${trackedOrder.id}:${trackedOrder.status}:${trackedOrder.updatedAt || ''}`;
+
+    if (lastPublishedRef.current === key) return;
+
+    lastPublishedRef.current = key;
+
+    if (!hasInitializedRef.current) {
+      hasInitializedRef.current = true;
+      return;
+    }
+
+    persistOrderLocally(trackedOrder)
+      .then(() => syncPending())
+      .catch(() => {});
+
+    onOrderUpdateRef.current?.(trackedOrder);
+  }, [trackedOrder]);
+
   const addressLine = [
     deliveryAddress?.street,
-    deliveryAddress?.building && `Building ${deliveryAddress.building}`,
-    deliveryAddress?.apartment && `Apartment ${deliveryAddress.apartment}`,
-  ].filter(Boolean).join(', ');
+    deliveryAddress?.building &&
+      `Building ${deliveryAddress.building}`,
+    deliveryAddress?.apartment &&
+      `Apartment ${deliveryAddress.apartment}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  const isCancelled = step < 0;
+  const isDelivered = step === 3;
+
+  const cancel = async () => {
+    if (!trackedOrder?.id || !trackedOrder?.userId) {
+      throw new Error('This order could not be found.');
+    }
+
+    if (getOrderStatusStep(statusLabel) !== 0) {
+      throw new Error(
+        'Orders can only be cancelled before preparation begins.',
+      );
+    }
+
+    const updated = await cancelOrder(
+      trackedOrder.id,
+      trackedOrder.userId,
+    );
+
+    setTrackedOrder(updated);
+    return updated;
+  };
+
+
+  const markDeliveryArrived = () => {
+    if (!demoTracking || !isOutForDelivery) return;
+
+
+    if (deliveryArrivedRef.current) return;
+
+
+    if (
+      deliveryRoute.status !== 'success' ||
+      !Array.isArray(deliveryRoute.coordinates) ||
+      deliveryRoute.coordinates.length < 2
+    ) {
+      return;
+    }
+
+    if (isCancelled || isDelivered) return;
+
+    const arrivedAt = new Date().toISOString();
+
+    deliveryArrivedRef.current = true;
+    setDeliveryArrived(true);
+
+
+    setTrackedOrder((current) => {
+      if (!current) return current;
+      if (getOrderStatusStep(current.status) < 0) return current;
+
+      return {
+        ...current,
+        status: 'Delivered',
+        updatedAt: arrivedAt,
+      };
+    });
+  };
 
   return {
     state: {
-      reference: trackedOrder?.reference || (trackedOrder?.id ? `AK-${trackedOrder.id.slice(-8).toUpperCase()}` : 'Not available'),
+      reference:
+        trackedOrder?.reference ||
+        (trackedOrder?.id
+          ? `AK-${trackedOrder.id.slice(-8).toUpperCase()}`
+          : 'Not available'),
       status: statusLabel,
       step,
-      isCancelled: step < 0,
-      isDelivered: step === 3,
+      isCancelled,
+      isDelivered,
+      isOutForDelivery,
+      canCancel:
+        Boolean(trackedOrder?.id) &&
+        step === 0 &&
+        !isCancelled &&
+        !isDelivered,
       steps: ORDER_STEPS,
+      isDemoTracking: demoTracking,
+      deliveryArrived,
+      deliveryRoute,
       recipient: deliveryAddress?.recipient || 'Recipient not set',
       addressLine: addressLine || 'No address provided',
       phone: deliveryAddress?.phone || '',
-      createdAt: trackedOrder?.createdAt ? new Date(trackedOrder.createdAt).toLocaleString() : null,
-      updatedAt: trackedOrder?.updatedAt ? new Date(trackedOrder.updatedAt).toLocaleString() : null,
+      createdAt: trackedOrder?.createdAt
+        ? new Date(trackedOrder.createdAt).toLocaleString()
+        : null,
+      updatedAt: trackedOrder?.updatedAt
+        ? new Date(trackedOrder.updatedAt).toLocaleString()
+        : null,
       hasOrder: Boolean(trackedOrder?.id),
-      title: step < 0 ? 'Order cancelled' : step === 3 ? 'Order delivered' : step === 2 ? 'Your order is on its way' : step === 1 ? 'Your order is being prepared' : 'Order placed',
+      title: isCancelled
+        ? 'Order cancelled'
+        : isDelivered
+          ? 'Order delivered'
+          : step === 2
+            ? 'Your order is on its way'
+            : step === 1
+              ? 'Your order is being prepared'
+              : 'Order placed',
+    },
+    actions: {
+      cancel,
+      markDeliveryArrived,
     },
   };
 }

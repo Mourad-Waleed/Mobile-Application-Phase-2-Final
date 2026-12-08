@@ -1,3 +1,4 @@
+import NetInfo from '@react-native-community/netinfo';
 import { isSupabaseConfigured, supabase } from './supabase';
 
 function toAppUser(user) {
@@ -8,18 +9,20 @@ function toAppUser(user) {
     email: user.email || '',
     phone: user.user_metadata?.phone || '',
     savedAddress: null,
+    savedAddresses: [],
+    defaultAddressId: null,
   };
 }
 
 export async function signIn(email, password) {
-  if (!isSupabaseConfigured) throw new Error('Supabase is not configured. Add your project URL and publishable key to .env.');
+  if (!isSupabaseConfigured) throw new Error('We are unable to connect to your account right now. Please try again later.');
   const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
   if (error) throw error;
   return toAppUser(data.user);
 }
 
 export async function signUp({ fullName, email, password }) {
-  if (!isSupabaseConfigured) throw new Error('Supabase is not configured. Add your project URL and publishable key to .env.');
+  if (!isSupabaseConfigured) throw new Error('We are unable to connect to your account right now. Please try again later.');
   const { data, error } = await supabase.auth.signUp({
     email: email.trim().toLowerCase(),
     password,
@@ -47,20 +50,30 @@ export async function getCurrentUser() {
   try {
     const { data: row, error: profileError } = await supabase
       .from('profiles')
-      .select('phone, default_delivery_address, full_name')
+      .select('phone, address, default_delivery_address, saved_addresses, default_address_id, full_name')
       .eq('id', user.userId)
       .maybeSingle();
     if (!profileError && row) {
+      const savedAddresses = Array.isArray(row.saved_addresses) && row.saved_addresses.length > 0
+        ? row.saved_addresses
+        : row.default_delivery_address
+          ? [row.default_delivery_address]
+          : row.address
+            ? [{ id: 'legacy-address', label: 'Home', street: row.address }]
+          : profile.savedAddresses || [];
+      const defaultAddressId = row.default_address_id || row.default_delivery_address?.id || profile.defaultAddressId || savedAddresses[0]?.id || null;
       profile = {
         ...profile,
         displayName: row.full_name || profile.displayName,
         phone: row.phone || profile.phone || '',
-        savedAddress: row.default_delivery_address || profile.savedAddress || null,
+        savedAddresses,
+        defaultAddressId,
+        savedAddress: savedAddresses.find((address) => address.id === defaultAddressId) || row.default_delivery_address || (row.address ? { id: 'legacy-address', label: 'Home', street: row.address } : null) || profile.savedAddress || null,
       };
       await cacheProfileLocally(profile);
     }
   } catch {
-    
+
   }
   return profile;
 }
@@ -91,32 +104,41 @@ export function stopAuthRefresh() {
 
 export async function updateUserProfile(user) {
   if (!user?.userId) throw new Error('Sign in to update your profile.');
-  let saved = {
+  const savedAddresses = Array.isArray(user.savedAddresses)
+    ? user.savedAddresses
+    : user.savedAddress
+      ? [user.savedAddress]
+      : [];
+  const defaultAddressId = user.defaultAddressId || user.savedAddress?.id || savedAddresses[0]?.id || null;
+  const defaultAddress = savedAddresses.find((address) => address.id === defaultAddressId) || savedAddresses[0] || null;
+  const saved = {
     ...user,
     displayName: String(user.displayName || '').trim(),
     email: String(user.email || '').trim().toLowerCase(),
     phone: String(user.phone || '').trim(),
-    savedAddress: user.savedAddress || null,
+    savedAddresses,
+    defaultAddressId: defaultAddress?.id || null,
+    savedAddress: defaultAddress,
   };
 
   const { saveProfileLocally } = await import('./database');
   await saveProfileLocally(saved);
+  if (!isSupabaseConfigured) return saved;
 
-  if (isSupabaseConfigured) {
-    try {
-      const { data, error } = await supabase.auth.updateUser({
-        data: { full_name: saved.displayName, phone: saved.phone },
-      });
-      if (error) throw error;
-      saved = { ...saved, email: data.user?.email || saved.email };
-      const { syncPending } = await import('./syncService');
+  try {
+    const network = await NetInfo.fetch();
+    if (network?.isConnected && network.isInternetReachable !== false) {
+      const { syncPending, getPendingSyncError } = await import('./syncService');
+      const syncId = `profiles:${saved.userId}`;
       await syncPending();
-      return saved;
-    } catch (error) {
-      
-      if (error?.status === 400 || error?.status === 422) throw error;
-      return saved;
+      const syncError = getPendingSyncError(syncId);
+      if (syncError) {
+        console.warn('Profile changes are saved locally and will be retried:', syncError?.code || 'sync error');
+      }
     }
+  } catch (error) {
+    console.warn('Profile sync was deferred. The local copy is safe:', error?.code || 'network unavailable');
   }
+  await supabase.auth.updateUser({ data: { full_name: saved.displayName, phone: saved.phone } }).catch(() => null);
   return saved;
 }

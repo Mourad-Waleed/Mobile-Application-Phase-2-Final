@@ -5,6 +5,8 @@ import { isSupabaseConfigured, supabase } from '../services/supabase';
 import { cuisinesFromRestaurants } from '../models/Cuisine';
 import { createMenuItem, groupMenuItemsIntoSections as buildSections } from '../models/MenuItem';
 import { createRestaurant } from '../models/Restaurant';
+import { mapSupabaseRestaurantRow } from '../utils/restaurantRowMapper';
+export { mapSupabaseRestaurantRow } from '../utils/restaurantRowMapper';
 import { ERROR_CODES, fail, ok, sourceError, toError } from '../utils/errors';
 import {
   normalizeSearchQuery,
@@ -58,24 +60,7 @@ export function getMenuSections(providerId) {
   return buildSections(getMenuItems(providerId));
 }
 
-
-
-
-
-
-
-
-
 function createSupabaseDataSource() {
-  const mapRestaurant = (row) => row ? ({
-    providerId: row.id,
-    name: row.name,
-    cuisine: row.cuisine,
-    description: row.description || '',
-    address: row.address || '',
-    imagePath: row.image_path || null,
-    isAvailable: row.is_available === true,
-  }) : null;
   const mapMenuItem = (row) => ({
     menuItemId: row.id,
     providerId: row.restaurant_id,
@@ -90,12 +75,12 @@ function createSupabaseDataSource() {
     async fetchProviders() {
       const { data, error } = await supabase.from('restaurants').select('*').order('name');
       if (error) throw error;
-      return (data || []).map(mapRestaurant);
+      return (data || []).map(mapSupabaseRestaurantRow);
     },
     async fetchProviderById(providerId) {
       const { data, error } = await supabase.from('restaurants').select('*').eq('id', providerId).maybeSingle();
       if (error) throw error;
-      return mapRestaurant(data);
+      return mapSupabaseRestaurantRow(data);
     },
     async fetchMenuItems(providerId) {
       const { data, error } = await supabase.from('menu_items').select('*').eq('restaurant_id', providerId).order('category').order('name');
@@ -135,12 +120,9 @@ function requireArray(value) {
   return value;
 }
 
-
 function toRestaurants(rawList) {
   return requireArray(rawList).map(createRestaurant).filter(Boolean);
 }
-
-
 
 function toRestaurant(raw, requestedId) {
   if (!raw) {
@@ -189,8 +171,6 @@ export function fetchRestaurantById(providerId) {
   });
 }
 
-
-
 export function fetchMenu(providerId) {
   const idError = validateProviderId(providerId);
   if (idError) {
@@ -203,7 +183,7 @@ export function fetchMenu(providerId) {
     providerCache = [...(providerCache || []).filter((item) => item.providerId !== id), provider];
 
     const rawItems = requireArray(await dataSource.fetchMenuItems(id));
-    
+
     const items = rawItems
       .map(createMenuItem)
       .filter((item) => item && item.providerId === id);
@@ -214,13 +194,12 @@ export function fetchMenu(providerId) {
 
 export function fetchCuisines() {
   return run(async () => {
-    
+
     const all = toRestaurants(await dataSource.fetchProviders());
     providerCache = all;
     return cuisinesFromRestaurants(all);
   });
 }
-
 
 export function fetchFeaturedRestaurants({ limit = 4 } = {}) {
   if (!Number.isInteger(limit) || limit < 1) {

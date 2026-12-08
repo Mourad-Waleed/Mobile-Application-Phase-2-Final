@@ -1,9 +1,16 @@
 
+
+
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null default '',
   email text not null default '',
   avatar_path text,
+  phone text,
+  address text,
+  default_delivery_address jsonb,
+  saved_addresses jsonb not null default '[]'::jsonb,
+  default_address_id text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -32,6 +39,13 @@ create table if not exists public.restaurants (
   description text not null default '',
   address text not null default '',
   image_path text,
+  latitude double precision constraint restaurants_latitude_range_check check (latitude is null or latitude between -90 and 90),
+  longitude double precision constraint restaurants_longitude_range_check check (longitude is null or longitude between -180 and 180),
+  location_source text,
+  delivery_time text,
+  opening_hours text,
+  delivery_fee integer constraint restaurants_delivery_fee_nonnegative_check check (delivery_fee is null or delivery_fee >= 0),
+  service_fee integer constraint restaurants_service_fee_nonnegative_check check (service_fee is null or service_fee >= 0),
   is_available boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -90,6 +104,7 @@ create table if not exists public.orders (
   restaurant_id text not null references public.restaurants(id),
   total_amount numeric(10,2) not null default 0 check (total_amount >= 0),
   status text not null default 'Order placed',
+  demo_tracking boolean not null default false,
   delivery_address text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -249,6 +264,8 @@ using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.ui
 drop policy if exists "Public can read restaurant images" on storage.objects;
 create policy "Public can read restaurant images" on storage.objects for select to anon, authenticated
 using (bucket_id = 'restaurant-images');
+
+
 do $$
 begin
   if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'group_orders') then

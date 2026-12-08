@@ -14,8 +14,6 @@ import { icons } from '../constants/images';
 import useMenuViewModel from '../viewmodels/useMenuViewModel';
 import { colors, spacing, typography } from '../theme/theme';
 
-
-
 export default function MenuScreen({
   providerId,
   onBack,

@@ -3,7 +3,6 @@ import AppButton from '../components/AppButton';
 import ScreenContainer from '../components/ScreenContainer';
 import ScreenHeader from '../components/ScreenHeader';
 import { colors, radius, spacing, typography } from '../theme/theme';
-import { formatPrice } from '../utils/format';
 import useGroupOrderSummaryViewModel from '../viewmodels/useGroupOrderSummaryViewModel';
 
 export default function GroupOrderSummaryScreen({
@@ -12,13 +11,14 @@ export default function GroupOrderSummaryScreen({
   isGroupOrder = false,
   userId,
   userName = 'You',
+  restaurant = null,
   restaurantName = 'Your restaurant',
   onBack,
   onContinue,
   readOnly = false,
   canCheckout = true,
 }) {
-  const { state } = useGroupOrderSummaryViewModel({ cartItems, groupCartItems, isGroupOrder, userId, userName });
+  const { state } = useGroupOrderSummaryViewModel({ cartItems, groupCartItems, isGroupOrder, userId, userName, restaurant });
 
   return (
     <ScreenContainer className="flex-1">
@@ -35,12 +35,12 @@ export default function GroupOrderSummaryScreen({
           <View key={person.id} style={styles.card}>
             <View style={styles.personHeader}>
               <Text style={styles.personName}>{person.name}</Text>
-              <Text style={styles.personTotal}>{formatPrice(person.total)}</Text>
+              <Text style={styles.personTotal}>{person.totalLabel}</Text>
             </View>
             {person.items.length === 0 ? <Text style={styles.muted}>No items added yet.</Text> : person.items.map((item) => (
               <View key={item.cartItemId} style={styles.itemRow}>
                 <Text style={styles.itemName}>{item.quantity} × {item.name}</Text>
-                <Text style={styles.itemPrice}>{formatPrice(item.price * item.quantity)}</Text>
+                <Text style={styles.itemPrice}>{item.lineTotalLabel}</Text>
               </View>
             ))}
           </View>
@@ -50,13 +50,20 @@ export default function GroupOrderSummaryScreen({
           <Text style={styles.sectionTitle}>Payment breakdown</Text>
           <View style={styles.priceRow}>
             <Text style={styles.muted}>Food subtotal</Text>
-            <Text style={styles.value}>{formatPrice(state.subtotal)}</Text>
+            <Text style={styles.value}>{state.subtotalLabel}</Text>
+          </View>
+          <View style={styles.priceRow}>
+            <Text style={styles.muted}>Delivery fee</Text>
+            <Text style={styles.value}>{state.deliveryFeeLabel}</Text>
+          </View>
+          <View style={styles.priceRow}>
+            <Text style={styles.muted}>Service fee</Text>
+            <Text style={styles.value}>{state.serviceFeeLabel}</Text>
           </View>
           <View style={[styles.priceRow, styles.grandTotal]}>
-            <Text style={styles.grandLabel}>Total before restaurant fees</Text>
-            <Text style={styles.grandValue}>{formatPrice(state.total)}</Text>
+            <Text style={styles.grandLabel}>Total</Text>
+            <Text style={styles.grandValue}>{state.totalLabel}</Text>
           </View>
-          <Text style={styles.feeNote}>Delivery and service fees are not included because the current restaurant data source does not provide verified fee amounts.</Text>
         </View>
         {canCheckout && !readOnly ? (
           <AppButton title="Add delivery address" onPress={onContinue} />

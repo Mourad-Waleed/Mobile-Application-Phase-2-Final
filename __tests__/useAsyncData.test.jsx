@@ -1,4 +1,3 @@
-
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import useAsyncData from '../src/hooks/useAsyncData';
 import { fail, ok } from '../src/utils/errors';
@@ -39,7 +38,6 @@ describe('isFor(...inputs)', () => {
     await waitFor(() => expect(view.result.current.data).toBe('data-b'));
 
     const afterChange = log.slice(before);
-    
     afterChange.forEach((entry) => {
       if (entry.data === 'data-a') expect(entry.forCurrent).toBe(false);
       if (entry.data === 'data-b') expect(entry.forCurrent).toBe(true);

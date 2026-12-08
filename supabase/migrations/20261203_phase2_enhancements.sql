@@ -1,4 +1,5 @@
 
+
 alter table public.profiles
   add column if not exists phone text,
   add column if not exists default_delivery_address jsonb;
@@ -6,6 +7,8 @@ alter table public.profiles
 alter table public.cart_items
   add column if not exists group_id text references public.group_orders(id) on delete cascade;
 create index if not exists idx_cart_items_group on public.cart_items(group_id, updated_at);
+
+
 drop policy if exists "Users manage own cart" on public.cart_items;
 drop policy if exists "Users read own cart" on public.cart_items;
 drop policy if exists "Group members read shared carts" on public.cart_items;
@@ -30,6 +33,7 @@ create table if not exists public.complaints (
   subject text not null check (char_length(trim(subject)) between 3 and 80),
   message text not null check (char_length(trim(message)) between 10 and 2000),
   image_path text,
+  image_paths text[] not null default '{}'::text[],
   status text not null default 'Received',
   created_at timestamptz not null default now()
 );
@@ -55,6 +59,9 @@ drop policy if exists "Users update own complaint attachments" on storage.object
 create policy "Users update own complaint attachments" on storage.objects for update to authenticated
 using (bucket_id = 'complaint-attachments' and (storage.foldername(name))[1] = (select auth.uid())::text)
 with check (bucket_id = 'complaint-attachments' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+
+
 do $$
 begin
   if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'orders') then

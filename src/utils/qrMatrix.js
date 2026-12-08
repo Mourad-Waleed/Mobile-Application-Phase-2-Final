@@ -1,14 +1,10 @@
 import qrcode from 'qrcode-generator';
 
-
-
-
-
 export function buildQrRuns(text) {
   if (typeof text !== 'string' || text === '') return null;
 
   try {
-    
+
     const qr = qrcode(0, 'M');
     qr.addData(text);
     qr.make();

@@ -20,6 +20,14 @@ test('Egyptian mobile validation rejects invalid lengths and non-mobile prefixes
   }
 });
 
+test('a supported prefix with fewer than 11 digits gets a length-specific message', () => {
+  for (const prefix of ['010', '011', '012', '015']) {
+    assert.match(validateEgyptianPhone(`${prefix}1234567`), /exactly 11 digits/);
+  }
+  assert.match(validateEgyptianPhone('01612345678'), /starting with 010, 011, 012 or 015/);
+  assert.equal(validateEgyptianPhone('+201012345678'), null);
+});
+
 test('delivery address validation checks required details and accepts a valid Egyptian address', () => {
   const invalid = validateDeliveryAddress({ recipient: '', phone: '0101234567', street: '', building: '' });
   assert.deepEqual(Object.keys(invalid).sort(), ['building', 'phone', 'recipient', 'street']);

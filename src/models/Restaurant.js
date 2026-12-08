@@ -1,20 +1,5 @@
 import { isValidCoordinates } from './Coordinates';
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export function isValidRestaurant(raw) {
   return Boolean(
     raw &&
@@ -24,9 +9,6 @@ export function isValidRestaurant(raw) {
       raw.name.trim()
   );
 }
-
-
-
 export function isRestaurantOrderable(restaurant) {
   return Boolean(restaurant) && restaurant.isAvailable === true && restaurant.isOrderable !== false;
 }
@@ -34,10 +16,6 @@ export function isRestaurantOrderable(restaurant) {
 export function hasCoordinates(restaurant) {
   return isValidCoordinates(restaurant);
 }
-
-
-
-
 
 export function createRestaurant(raw) {
   if (!isValidRestaurant(raw)) return null;

@@ -1,4 +1,3 @@
-
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import './helpers/setup.mjs';
@@ -13,9 +12,6 @@ const { default: useViewModel } = await import('../src/viewmodels/useJoinGroupOr
 const organizer = { userId: 'u1', displayName: 'Organizer' };
 const guest = { userId: 'u2', displayName: 'Guest' };
 const HOUR = 60 * 60 * 1000;
-
-
-
 const makeGroup = (offset = HOUR) => {
   const created = repository.createGroup(
     {
@@ -27,7 +23,6 @@ const makeGroup = (offset = HOUR) => {
     },
     new Date(Date.now() - 2 * HOUR),
   );
-  
   return repository._storedGroupForTests(created.code);
 };
 

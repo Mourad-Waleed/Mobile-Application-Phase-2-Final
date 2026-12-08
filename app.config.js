@@ -1,25 +1,18 @@
 
-
-
-
-
-
-
-
-module.exports = ({ config }) => {
-  const apiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY;
-
-  return {
-    ...config,
-    plugins: [
-      ...(config.plugins ?? []),
-      'expo-dev-client',
-      ['react-native-maps', { androidGoogleMapsApiKey: apiKey }],
+module.exports = ({ config }) => ({
+  ...config,
+  plugins: [
+    ...(config.plugins ?? []),
+    'expo-dev-client',
+    'expo-asset',
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Allow Akeela to choose complaint photos.',
+        cameraPermission:
+          'Camera access is used to scan group invitation QR codes.',
+        microphonePermission: false,
+      },
     ],
-    extra: {
-      ...config.extra,
-      
-      googleMapsConfigured: Boolean(apiKey),
-    },
-  };
-};
+  ],
+});

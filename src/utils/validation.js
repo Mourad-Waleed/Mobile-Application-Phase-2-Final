@@ -7,7 +7,6 @@ import {
 } from '../models/group.js';
 import { parseDeadline } from './deadline.js';
 
-
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -26,9 +25,18 @@ export function normalizeEgyptianPhone(phone) {
 }
 
 export function validateEgyptianPhone(phone) {
-  if (!String(phone ?? '').trim()) return 'Please enter a phone number.';
-  if (!normalizeEgyptianPhone(phone)) {
-    return 'Enter an Egyptian mobile number starting with 010, 011, 012 or 015.';
+  const value = String(phone ?? '').trim();
+  if (!value) return 'Please enter a mobile number.';
+  const digits = value.replace(/\D/g, '');
+  const localDigits = digits.startsWith('20') ? `0${digits.slice(2)}` : digits;
+  if (!/^01[0125]/.test(localDigits)) {
+    return 'Enter a mobile number starting with 010, 011, 012 or 015.';
+  }
+  if (localDigits.length !== 11) {
+    return 'A mobile number must contain exactly 11 digits.';
+  }
+  if (!/^01[0125]\d{8}$/.test(localDigits)) {
+    return 'Check the mobile number and try again.';
   }
   return null;
 }
@@ -68,10 +76,7 @@ export function validateConfirmPassword(password, confirmPassword) {
   return null;
 }
 
-
-
 export const MAX_SEARCH_LENGTH = 50;
-
 
 export function validateSearchQuery(query) {
   if (query === undefined || query === null) return null;
@@ -81,7 +86,6 @@ export function validateSearchQuery(query) {
   }
   return null;
 }
-
 
 export function normalizeSearchQuery(query) {
   if (typeof query !== 'string') return '';
@@ -95,7 +99,6 @@ export function validateProviderId(providerId) {
   return null;
 }
 
-
 export { isValidRestaurant as isValidProvider } from '../models/Restaurant';
 export { isValidMenuItem } from '../models/MenuItem';
 
@@ -107,14 +110,9 @@ function collectErrors(checks) {
   return errors;
 }
 
-
-
-
-
 export function validateGroupName(groupName) {
   return getGroupNameError(groupName);
 }
-
 
 export function validateDeadline(deadline, now = new Date()) {
   const result = parseDeadline(deadline, now);

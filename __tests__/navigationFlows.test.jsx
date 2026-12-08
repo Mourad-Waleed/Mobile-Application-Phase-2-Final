@@ -1,13 +1,16 @@
-
-
-
-
-
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import App from '../App';
 import { createMockDataSource } from '../src/data/mockDataSource';
 import { resetDataSource, setDataSource } from '../src/repositories/restaurantRepository';
+
+jest.mock('../src/services/database', () =>
+  require('./support/navigationMocks').database
+);
+
+jest.mock('../src/services/syncService', () =>
+  require('./support/navigationMocks').syncService
+);
 
 jest.mock('../src/services/locationService', () => ({
   getCurrentCoordinates: jest.fn(),
@@ -17,6 +20,46 @@ jest.mock('../src/services/mapsConfig', () => ({
   isGoogleMapsConfigured: jest.fn().mockReturnValue(false),
   loadMapsModule: jest.fn().mockReturnValue(null),
 }));
+jest.mock('../src/components/OpenStreetMapView', () => ({
+  __esModule: true,
+  default: function MockOpenStreetMapView({ markers = [] }) {
+    const { Text, View } = require('react-native');
+    return <View testID="mock-osm-map">{markers.map((marker) => <Text key={marker.id}>{marker.title}</Text>)}</View>;
+  },
+}));
+
+jest.mock('../src/services/authService', () => ({
+  signIn: jest.fn(async (email) => ({
+    userId: 'test-user-nour',
+    displayName: 'Nour',
+    email: email || 'nour@example.com',
+    phone: '',
+    savedAddress: null,
+    savedAddresses: [],
+    defaultAddressId: null,
+  })),
+
+  getCurrentUser: jest.fn(async () => null),
+
+  listenToAuthChanges: jest.fn(() => () => {}),
+
+  signOut: jest.fn(async () => {}),
+
+  startAuthRefresh: jest.fn(),
+
+  stopAuthRefresh: jest.fn(),
+
+  updateUserProfile: jest.fn(async (user) => user),
+}));
+
+
+
+jest.mock('../src/services/supabase', () => ({
+  isSupabaseConfigured: false,
+  supabase: null,
+}));
+const mockDatabaseState =
+  require('./support/navigationMocks').databaseState;
 
 const flush = () => act(async () => {});
 
@@ -29,8 +72,6 @@ async function pressLabel(label) {
   await flush();
 }
 const goBack = () => pressLabel('Go back');
-
-
 async function startApp() {
   await render(<App />);
   expect(await screen.findByText('Welcome back')).toBeTruthy();
@@ -54,10 +95,20 @@ async function addMixedGrillToCart() {
 
 let alertSpy;
 
+
 beforeEach(() => {
+
+  mockDatabaseState.carts.clear();
+  mockDatabaseState.groups.length = 0;
+  mockDatabaseState.orders.length = 0;
+
   setDataSource(createMockDataSource({ latencyMs: 0 }));
-  alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+
+  alertSpy = jest
+    .spyOn(Alert, 'alert')
+    .mockImplementation(() => {});
 });
+
 afterEach(async () => {
   await flush();
   alertSpy.mockRestore();
@@ -71,9 +122,9 @@ describe('start-up and Home', () => {
     expect(screen.getByText('AKEELA')).toBeTruthy();
     expect(await screen.findByText('Explore cuisines')).toBeTruthy();
     expect(await screen.findByText('Egyptian')).toBeTruthy();
-    expect(await screen.findByText('Cairo Koshary House')).toBeTruthy(); 
-    expect(screen.queryByLabelText('Go back')).toBeNull(); 
-    expect(screen.queryByText('Welcome back')).toBeNull(); 
+    expect(await screen.findByText('Cairo Koshary House')).toBeTruthy();
+    expect(screen.queryByLabelText('Go back')).toBeNull();
+    expect(screen.queryByText('Welcome back')).toBeNull();
   });
 });
 
@@ -91,23 +142,22 @@ describe('Home -> Browse -> Details -> Menu and back', () => {
 
     await press('View menu');
     expect(await screen.findByText('Nile Grill menu')).toBeTruthy();
-    
     ['Mains', 'Sides'].forEach((section) => expect(screen.getByText(section)).toBeTruthy());
-    expect(screen.getByText('EGP 155.00')).toBeTruthy(); 
+    expect(screen.getByText('EGP 155.00')).toBeTruthy();
   });
 
   test('Back returns to the correct previous screen at every step, down to Home', async () => {
     await startApp();
     await openNileGrillMenu();
 
-    await goBack(); 
+    await goBack();
     expect(await screen.findByText('Services Area, B10, Madinaty')).toBeTruthy();
     expect(screen.queryByText('Nile Grill menu')).toBeNull();
 
-    await goBack(); 
+    await goBack();
     expect(await screen.findByText('7 restaurants')).toBeTruthy();
 
-    await goBack(); 
+    await goBack();
     expect(await screen.findByText('Hello, Nour')).toBeTruthy();
     expect(screen.queryByLabelText('Go back')).toBeNull();
     expect(screen.queryByText('7 restaurants')).toBeNull();
@@ -121,13 +171,13 @@ describe('Home -> Browse -> Details -> Menu and back', () => {
     expect(await screen.findByText('7 restaurants')).toBeTruthy();
     await goBack();
 
-    await press('Italian'); 
+    await press('Italian');
     expect(await screen.findByText('1 restaurant')).toBeTruthy();
     expect(screen.getByText('Pasta Corner')).toBeTruthy();
     expect(screen.queryByText('Nile Grill')).toBeNull();
     await goBack();
 
-    await press('Falafel Express'); 
+    await press('Falafel Express');
     expect(await screen.findByText('Al Mehwar Street, El Sherouk City')).toBeTruthy();
     await goBack();
     expect(await screen.findByText('Hello, Nour')).toBeTruthy();
@@ -141,15 +191,14 @@ describe('Food details and the cart (existing App callbacks)', () => {
 
     await press('Mixed Grill Plate');
     expect(await screen.findByText('Add to cart')).toBeTruthy();
-    
     expect(screen.getAllByText(/Kofta, shish tawook and lamb cubes/)).toHaveLength(2);
-    expect(screen.queryByText('1')).toBeNull(); 
+    expect(screen.queryByText('1')).toBeNull();
 
     await press('Add to cart');
-    expect(screen.queryByText('Add to cart')).toBeNull(); 
-    expect(await screen.findByText('1')).toBeTruthy(); 
+    expect(screen.queryByText('Add to cart')).toBeNull();
+    expect(await screen.findByText('1')).toBeTruthy();
 
-    await addMixedGrillToCart(); 
+    await addMixedGrillToCart();
     expect(await screen.findByText('2')).toBeTruthy();
     expect(alertSpy).not.toHaveBeenCalled();
   });
@@ -163,11 +212,11 @@ describe('Food details and the cart (existing App callbacks)', () => {
     await goBack();
     await goBack();
     expect(await screen.findByText('Hello, Nour')).toBeTruthy();
-    expect(await screen.findByText('1')).toBeTruthy(); 
+    expect(await screen.findByText('1')).toBeTruthy();
 
     await pressLabel('Cart');
     expect(await screen.findByText('Shopping cart')).toBeTruthy();
-    expect(screen.getByText('Nile Grill')).toBeTruthy(); 
+    expect(screen.getByText('Nile Grill')).toBeTruthy();
     expect(screen.getByText('Mixed Grill Plate')).toBeTruthy();
     expect(screen.getByText('EGP 155.00 each')).toBeTruthy();
 
@@ -193,13 +242,6 @@ describe('Food details and the cart (existing App callbacks)', () => {
     expect(await screen.findByText('Shopping cart')).toBeTruthy();
     expect(screen.getByText('Your cart is empty')).toBeTruthy();
   });
-
-  
-  
-  
-  
-  
-  
   test('ordering from a second restaurant is refused while the cart has items', async () => {
     await startApp();
     await openNileGrillMenu();
@@ -214,7 +256,14 @@ describe('Food details and the cart (existing App callbacks)', () => {
     await press('Classic Koshary');
     await press('Add to cart');
 
-    expect(alertSpy).toHaveBeenCalledWith('Different restaurant', expect.stringMatching(/already contains items/));
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Change restaurant?',
+      expect.stringMatching(/Your cart contains items from Nile Grill/),
+      expect.arrayContaining([
+        expect.objectContaining({ text: 'Keep current cart' }),
+        expect.objectContaining({ text: 'Replace cart' }),
+      ])
+    );
     expect(screen.queryByText('2')).toBeNull();
   });
 });
@@ -226,14 +275,14 @@ describe('unavailable restaurants and items', () => {
     await press('Sushi Garden');
 
     expect(await screen.findByText(/You can read its menu, but you can't start a group order/)).toBeTruthy();
-    expect(screen.getByText('Unavailable right now (read-only)')).toBeTruthy(); // the Menu info row
+    expect(screen.getByText('Unavailable right now (read-only)')).toBeTruthy();
     await press('View menu (read-only)');
     expect(await screen.findByText('Sushi Garden menu')).toBeTruthy();
     expect(screen.getByText(/This menu is read-only/)).toBeTruthy();
 
     await press('California Roll');
     expect(screen.queryByText('Add to cart')).toBeNull();
-    expect(screen.queryByText('1')).toBeNull(); // cart badge untouched
+    expect(screen.queryByText('1')).toBeNull();
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
@@ -241,7 +290,7 @@ describe('unavailable restaurants and items', () => {
     await startApp();
     await openNileGrillMenu();
 
-    expect(screen.getByText('Unavailable')).toBeTruthy(); // Lamb Chops
+    expect(screen.getByText('Unavailable')).toBeTruthy();
     await fireEvent.press(screen.getByText('Lamb Chops'));
     await flush();
     expect(screen.queryByText('Add to cart')).toBeNull();
@@ -257,11 +306,11 @@ describe('navigation into and out of other students\' screens still works', () =
 
     await fireEvent.press(await screen.findByText('Nile Grill'));
     await flush();
-    expect(await screen.findByText('Services Area, B10, Madinaty')).toBeTruthy(); 
+    expect(await screen.findByText('Services Area, B10, Madinaty')).toBeTruthy();
 
-    await goBack(); 
+    await goBack();
     expect((await screen.findAllByText('Food providers')).length).toBeGreaterThanOrEqual(1);
-    await goBack(); 
+    await goBack();
     expect(await screen.findByText('Hello, Nour')).toBeTruthy();
   });
 
@@ -269,7 +318,7 @@ describe('navigation into and out of other students\' screens still works', () =
     await startApp();
 
     await pressLabel('Notifications');
-    expect(await screen.findByText('Your notifications')).toBeTruthy();
+    expect(await screen.findByText('Activity')).toBeTruthy();
     await goBack();
     expect(await screen.findByText('Hello, Nour')).toBeTruthy();
 
@@ -287,12 +336,12 @@ describe('back navigation never leaves the app in an invalid state', () => {
     await openNileGrillMenu();
     await addMixedGrillToCart();
     await pressLabel('Cart');
-    await goBack(); 
-    await goBack(); 
-    await goBack(); 
+    await goBack();
+    await goBack();
+    await goBack();
     await press('Burger Yard');
     await goBack();
-    await goBack(); 
+    await goBack();
     await press('Start or Join a Group');
     await goBack();
     await pressLabel('Notifications');
@@ -303,7 +352,7 @@ describe('back navigation never leaves the app in an invalid state', () => {
     ['Invalid restaurant', 'Restaurant not found', 'Could not load', 'Something went wrong'].forEach((text) =>
       expect(screen.queryByText(new RegExp(text))).toBeNull()
     );
-    expect(await screen.findByText('1')).toBeTruthy(); 
+    expect(await screen.findByText('1')).toBeTruthy();
   });
 
   test('going back after the cart changed does not lose or duplicate the cart', async () => {
@@ -311,7 +360,7 @@ describe('back navigation never leaves the app in an invalid state', () => {
     await openNileGrillMenu();
     await addMixedGrillToCart();
     await goBack();
-    await press('View menu'); 
+    await press('View menu');
     expect(await screen.findByText('Nile Grill menu')).toBeTruthy();
     expect(screen.getByText('1')).toBeTruthy();
   });

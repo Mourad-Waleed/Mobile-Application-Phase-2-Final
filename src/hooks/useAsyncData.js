@@ -1,18 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createError, ERROR_CODES } from '../utils/errors';
-
-
-
-
-
-
-
-
-
-
-
-
-
 export default function useAsyncData(load, deps = []) {
   const [state, setState] = useState({ data: null, error: null, loading: true, key: null });
   const latestRequest = useRef(0);
@@ -31,7 +18,7 @@ export default function useAsyncData(load, deps = []) {
 
   const run = useCallback(() => {
     const requestId = ++latestRequest.current;
-    const requestKey = depsRef.current; 
+    const requestKey = depsRef.current;
     setState((previous) => ({ ...previous, error: null, loading: true }));
 
     Promise.resolve()
@@ -52,7 +39,6 @@ export default function useAsyncData(load, deps = []) {
 
   useEffect(() => {
     run();
-    
   }, deps);
 
   const isFor = useCallback(

@@ -1,7 +1,7 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 
 export async function uploadUserFile(userId, fileName, fileBody, contentType = 'application/octet-stream') {
-  if (!isSupabaseConfigured) throw new Error('Cloud storage is not configured.');
+  if (!isSupabaseConfigured) throw new Error('We could not save this photo right now. Please try again later.');
   if (!userId || !fileName || !fileBody) throw new Error('Choose a file and try again.');
   const path = `${userId}/${Date.now()}-${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
   const { data, error } = await supabase.storage.from('avatars').upload(path, fileBody, {
@@ -19,7 +19,7 @@ export async function uploadUserFile(userId, fileName, fileBody, contentType = '
 }
 
 export async function removeUserFile(path) {
-  if (!isSupabaseConfigured) throw new Error('Cloud storage is not configured.');
+  if (!isSupabaseConfigured) throw new Error('We could not save this photo right now. Please try again later.');
   const { error } = await supabase.storage.from('avatars').remove([path]);
   if (error) throw error;
   const { data: authData } = await supabase.auth.getUser();

@@ -22,7 +22,6 @@ const ACTION_ERRORS = {
   cancel: 'Something went wrong while cancelling this group. Please try again.',
 };
 
-
 function presentGroup(group, userId) {
   const isOrganizer = Boolean(userId) && userId === group.organizerId;
   const participants = (group.participants ?? []).map((participant) => {
@@ -30,8 +29,6 @@ function presentGroup(group, userId) {
     return { id: participant?.id ?? name, name, initial: name.charAt(0).toUpperCase() };
   });
 
-  
-  
   const joinBlocker = getJoinBlocker(group, null);
   const qrPayload = isOrganizer && !joinBlocker ? buildInvitationQrPayload(group.code) : null;
   const qr = qrPayload ? buildQrRuns(qrPayload) : null;
@@ -45,21 +42,17 @@ function presentGroup(group, userId) {
     isOpen: isGroupAcceptingMembers(group),
     participants,
     participantCount: participants.length,
-    
-    
+
     canManage: isOrganizer && group.status === GROUP_STATUS.open,
     canViewMenu: Boolean(group.provider) && isGroupAcceptingMembers(group),
     canViewSummary: true,
     providerId: group.providerId,
     canShare: !joinBlocker,
     invitationNote: joinBlocker?.message ?? null,
-    
+
     invitationQr: qr ? { value: qrPayload, size: qr.size, rows: qr.rows } : null,
   };
 }
-
-
-
 
 export default function useGroupOrderDetailsViewModel({
   groupCode,
@@ -72,20 +65,17 @@ export default function useGroupOrderDetailsViewModel({
     groupCode,
     { userId: user?.userId },
   );
-  const [pendingAction, setPendingAction] = useState(null); 
+  const [pendingAction, setPendingAction] = useState(null);
   const [actionError, setActionError] = useState(null);
 
   const invitation = useShareInvitation();
 
-  
   const busyRef = useRef(false);
 
-  
   useEffect(() => {
     setActionError(null);
   }, [groupCode]);
 
-  
   const closeGroup = async (action, repositoryAction) => {
     if (busyRef.current) return;
     setActionError(null);
@@ -107,7 +97,7 @@ export default function useGroupOrderDetailsViewModel({
         ruleMessage = error.message;
       }
       if (!isMountedRef.current) return;
-      
+
       const refreshed = await refresh();
       if (refreshed === 'failed') setActionError(REFRESH_ERROR);
       else if (ruleMessage) setActionError(ruleMessage);

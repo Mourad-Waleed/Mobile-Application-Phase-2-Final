@@ -1,4 +1,3 @@
-
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { providers } from '../src/data/mockData';
 import { resetDataSource, setDataSource } from '../src/repositories/restaurantRepository';
@@ -83,7 +82,7 @@ test('shows a friendly error and Retry reloads the list', async () => {
   let attempt = 0;
   useSource(async () => {
     attempt += 1;
-    if (attempt <= 2) throw sourceError(ERROR_CODES.SERVER); 
+    if (attempt <= 2) throw sourceError(ERROR_CODES.SERVER);
     return providers;
   });
   await renderScreen();
@@ -129,7 +128,7 @@ test('search and cuisine filters work together', async () => {
 test('debounces typing: one request after the user pauses', async () => {
   const spy = useSource(async () => providers);
   await renderScreen();
-  const callsAfterLoad = spy.mock.calls.length; 
+  const callsAfterLoad = spy.mock.calls.length;
 
   await typeSearch('n');
   await typeSearch('ni');
@@ -156,7 +155,7 @@ test('whitespace-only search does not trigger a request and clearing is instant'
   await advance(300);
   expect(screen.getByText('1 restaurant')).toBeTruthy();
 
-  await typeSearch(''); 
+  await typeSearch('');
   await flush();
   expect(screen.getByText('7 restaurants')).toBeTruthy();
 });
@@ -165,7 +164,6 @@ test('an older, slower search never overwrites a newer one (race condition)', as
   const slow = deferred();
   const fast = deferred();
   let listCalls = 0;
-  
   useSource(() => {
     listCalls += 1;
     if (listCalls === 3) return slow.promise;
@@ -175,14 +173,14 @@ test('an older, slower search never overwrites a newer one (race condition)', as
   await renderScreen();
 
   await typeSearch('nile');
-  await advance(300); 
+  await advance(300);
   await typeSearch('burger');
-  await advance(300); 
+  await advance(300);
 
-  await act(async () => fast.resolve(providers)); 
+  await act(async () => fast.resolve(providers));
   expect(screen.getByText('Burger Yard')).toBeTruthy();
 
-  await act(async () => slow.resolve(providers)); 
+  await act(async () => slow.resolve(providers));
   expect(screen.getByText('Burger Yard')).toBeTruthy();
   expect(screen.queryByText('Nile Grill')).toBeNull();
   expect(screen.getByText('1 restaurant')).toBeTruthy();

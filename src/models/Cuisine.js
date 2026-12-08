@@ -1,13 +1,9 @@
 
 
-
-
-
 export function createCuisine(name) {
   if (typeof name !== 'string' || !name.trim()) return null;
   return { name };
 }
-
 
 export function cuisinesFromRestaurants(restaurants) {
   const seen = new Set();

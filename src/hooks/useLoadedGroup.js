@@ -3,25 +3,17 @@ import { getGroupAccessBlocker } from '../models/group';
 import { fetchGroupByCode, getGroupDetails, subscribeToGroup } from '../repositories/groupRepository';
 import { validateInvitationCode } from '../utils/validation';
 
-
-
-
-
-
-
-
 export default function useLoadedGroup(
   groupCode,
   { userId, getBlocker = getGroupAccessBlocker } = {},
 ) {
   const [state, setState] = useState({ status: 'loading', group: null });
 
-  
   const requestRef = useRef(0);
   const isMountedRef = useRef(true);
 
   const fetchGroup = async () => {
-    if (validateInvitationCode(groupCode)) return null; 
+    if (validateInvitationCode(groupCode)) return null;
     await fetchGroupByCode(groupCode, { refresh: true });
     return getGroupDetails(groupCode);
   };
@@ -29,7 +21,6 @@ export default function useLoadedGroup(
   const toState = (group) =>
     group ? { status: 'ready', group } : { status: 'notFound', group: null };
 
-  
   const load = async () => {
     const requestId = ++requestRef.current;
     setState({ status: 'loading', group: null });
@@ -42,8 +33,6 @@ export default function useLoadedGroup(
     }
   };
 
-  
-  
   const refresh = async () => {
     const requestId = ++requestRef.current;
     try {

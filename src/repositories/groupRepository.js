@@ -15,18 +15,6 @@ import { getProviderById } from './restaurantRepository';
 
 export { GROUP_STATUS, normalizeCode };
 
-
-
-
-
-
-
-
-
-
-
-
-
 const groups = [];
 let persistenceQueue = Promise.resolve();
 
@@ -61,7 +49,6 @@ export async function initializeGroupRepository() {
   }
   return groups.length;
 }
-
 
 export async function listGroupsForUser(userId) {
   if (!userId) return [];
@@ -254,9 +241,6 @@ export function finalizeGroup(code, user) {
 export function cancelGroup(code, user) {
   return closeGroup(code, user, GROUP_STATUS.cancelled);
 }
-
-
-
 export function _storedGroupForTests(code) {
   return findStoredGroup(code);
 }

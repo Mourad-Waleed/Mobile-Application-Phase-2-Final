@@ -1,4 +1,3 @@
-
 import { createCoordinates, isValidCoordinates } from '../src/models/Coordinates';
 import { createCuisine, cuisinesFromRestaurants } from '../src/models/Cuisine';
 import {

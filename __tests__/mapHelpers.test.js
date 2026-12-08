@@ -1,5 +1,3 @@
-
-
 import { providers } from '../src/data/mockData';
 import { getDistanceLabel, groupByLocation } from '../src/utils/geo';
 import { summarizeGeocodeResponse } from '../src/utils/geocoding';
@@ -9,7 +7,7 @@ describe('groupByLocation', () => {
     const { groups, withoutCoordinates } = groupByLocation(providers);
 
     expect(withoutCoordinates).toEqual([]);
-    expect(groups).toHaveLength(4); 
+    expect(groups).toHaveLength(4);
     const madinaty = groups.find((g) => g.providers.some((p) => p.providerId === 'p2'));
     expect(madinaty.providers.map((p) => p.providerId)).toEqual(['p2', 'p5']);
     expect(madinaty.coordinate).toEqual({ latitude: 30.1, longitude: 31.64 });
@@ -26,13 +24,13 @@ describe('groupByLocation', () => {
     expect(withoutCoordinates.map((p) => p.providerId)).toEqual(['a', 'b', 'c']);
   });
 
-  test('demo data is labelled as approximate', () => {
+  test('seeded data is labelled as approximate', () => {
     expect(providers.every((p) => p.locationSource === 'demo-district')).toBe(true);
   });
 });
 
 describe('getDistanceLabel', () => {
-  test('undefined when no distance was calculated, flagged when unavailable, "~" for demo data', () => {
+  test('undefined when no distance was calculated, flagged when unavailable, "~" for approximate coordinates', () => {
     expect(getDistanceLabel({ providerId: 'x' })).toBeUndefined();
     expect(getDistanceLabel({ distanceKm: null })).toBe('Distance unavailable');
     expect(getDistanceLabel({ distanceKm: 3.24, locationSource: 'demo-district' })).toBe('~3.2 km');
@@ -42,7 +40,7 @@ describe('getDistanceLabel', () => {
 });
 
 describe('summarizeGeocodeResponse (geocoding investigation tool)', () => {
-  const provider = providers[0]; 
+  const provider = providers[0];
   const okResponse = (type, partial = false) => ({
     status: 'OK',
     results: [
@@ -54,7 +52,7 @@ describe('summarizeGeocodeResponse (geocoding investigation tool)', () => {
     ],
   });
 
-  test('address-level result is marked reliable and distance from the demo point is reported', () => {
+  test('address-level result is marked reliable and distance from the approximate point is reported', () => {
     const s = summarizeGeocodeResponse(provider, okResponse('ROOFTOP'));
     expect(s.ok).toBe(true);
     expect(s.reliable).toBe(true);

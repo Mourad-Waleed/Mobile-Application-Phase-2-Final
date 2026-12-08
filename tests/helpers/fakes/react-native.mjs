@@ -1,4 +1,3 @@
-
 export const native = {
   appStateListener: null,
   openSettings: async () => {},

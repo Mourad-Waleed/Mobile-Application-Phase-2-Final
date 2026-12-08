@@ -5,7 +5,7 @@ const FILTERS = ['All', 'Processing', 'Completed', 'Cancelled'];
 function statusForOrder(status) {
   const value = String(status || '').toLowerCase();
   if (value.includes('cancel')) return 'Cancelled';
-  if (value.includes('deliver')) return 'Completed';
+  if (value.includes('deliver') || value === 'completed' || value === 'complete') return 'Completed';
   return 'Processing';
 }
 

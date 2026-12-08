@@ -5,7 +5,6 @@ import Icon from './Icon';
 import ProviderThumb from './ProviderThumb';
 import StatusBadge from './StatusBadge';
 
-
 export default function RestaurantCard({ provider, onPress, distanceLabel }) {
   const { name, cuisine, deliveryTime, isAvailable } = provider;
 
@@ -21,11 +20,13 @@ export default function RestaurantCard({ provider, onPress, distanceLabel }) {
           {name}
         </Text>
         <Text style={styles.meta} numberOfLines={2}>
-          {provider.isExternalPlace ? (provider.address || cuisine) : `${cuisine} · ${deliveryTime}`}
+          {provider.isExternalPlace
+            ? (provider.address || cuisine || 'Restaurant')
+            : [cuisine, deliveryTime].filter((value) => typeof value === 'string' && value.trim()).join(' · ')}
           {distanceLabel ? ` · ${distanceLabel}` : ''}
         </Text>
         <View style={styles.badgeRow}>
-          {provider.isExternalPlace ? <Text style={styles.externalLabel}>Google Maps listing · Open in Maps</Text> : <StatusBadge isAvailable={isAvailable} />}
+          {provider.isExternalPlace ? <Text style={styles.externalLabel}>OpenStreetMap listing · Open map</Text> : <StatusBadge isAvailable={isAvailable} />}
         </View>
       </View>
       <Icon name="chevron-right" size={18} color={colors.textMuted} />

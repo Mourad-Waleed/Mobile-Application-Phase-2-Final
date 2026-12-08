@@ -1,6 +1,3 @@
-
-
-
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import './helpers/setup.mjs';
@@ -62,8 +59,6 @@ beforeEach((t) => {
   });
 });
 
-
-
 test('the organizer gets a QR code whose payload the join parser accepts', async () => {
   const group = makeGroup();
   const { view } = await details(group);
@@ -117,8 +112,6 @@ test('an open group has no invitation note', async () => {
   const { view } = await details(makeGroup());
   assert.equal(view.group.invitationNote, null);
 });
-
-
 
 test('Share opens the native share sheet with text that contains the code', async () => {
   const group = makeGroup();
@@ -182,8 +175,6 @@ test('nothing is shared for a group that cannot take new people', async () => {
   assert.equal(native.shares.length, 0);
 });
 
-
-
 test('Participants shares the same invitation text', async () => {
   const group = makeGroup();
   const hook = await participants(group);
@@ -211,8 +202,6 @@ test('Participants shows a share failure with the code, and no sharing when clos
   await closedHook.view.shareInvitation();
   assert.equal(native.shares.length, 0);
 });
-
-
 
 const joinHook = () => {
   const joined = [];
@@ -250,8 +239,6 @@ test('after two declines the permission is treated as blocked and Settings is of
   await hook.view.scanner.onRequestPermission();
   assert.equal(hook.view.scanner.permissionStatus, 'blocked');
   assert.match(hook.view.scanner.permissionError, /blocked/);
-
-  
   hook.view.scanner.onClose();
   await hook.view.openScanner();
   assert.equal(camera.requests, 2);
@@ -279,9 +266,9 @@ test('only one permission request runs at a time', async () => {
   camera.request = () => new Promise((resolve) => (answer = resolve));
   const { hook } = joinHook();
 
-  const opening = hook.view.openScanner(); 
+  const opening = hook.view.openScanner();
   assert.equal(hook.view.scanner.isRequestingPermission, true);
-  await hook.view.scanner.onRequestPermission(); 
+  await hook.view.scanner.onRequestPermission();
   await hook.view.scanner.onRequestPermission();
   assert.equal(camera.requests, 1);
 
@@ -316,7 +303,7 @@ test('a scanned QR code fills in the invitation code but does not join', async (
   assert.deepEqual(joined, []);
   assert.equal(repository.findGroupByCode(group.code).participants.length, 1);
 
-  await hook.view.confirmJoin(); 
+  await hook.view.confirmJoin();
   assert.deepEqual(joined, [group.code]);
 });
 

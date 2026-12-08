@@ -1,17 +1,10 @@
-
-
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './helpers/setup.mjs';
-
-
-
 const { formatDeadline, parseDeadline } = await import('../src/utils/deadline.js');
 const { validateCreateGroupForm, validateDeadline, validateGroupName } = await import(
   '../src/utils/validation.js'
 );
-
-
 const NOW = new Date(2026, 11, 1, 12, 0, 0);
 
 test('group name: required, min and max length', () => {

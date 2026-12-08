@@ -5,9 +5,9 @@ import { colors, radius, spacing, typography } from '../theme/theme';
 import useSettingsViewModel from '../viewmodels/useSettingsViewModel';
 
 const OPTIONS = [
-  { title: 'My profile', description: 'Update your name, email and Egyptian mobile number.', action: 'openProfile' },
+  { title: 'My profile', description: 'Update your name, email and mobile number.', action: 'openProfile' },
   { title: 'My groups', description: 'See groups you created or joined, including closed groups.', action: 'openGroups' },
-  { title: 'Saved delivery address', description: 'Manage the address used for your next order.', action: 'openAddresses' },
+  { title: 'Saved addresses', description: 'Manage your home, work and other delivery locations.', action: 'openAddresses' },
   { title: 'Complaints and feedback', description: 'Send a message to the Akeela team and attach a photo.', action: 'openComplaints' },
 ];
 

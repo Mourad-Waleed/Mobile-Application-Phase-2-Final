@@ -1,17 +1,5 @@
 
 
-
-
-
-
-
-
-
-
-
-
-
-
 import { isRestaurantOrderable } from './Restaurant';
 
 const DEFAULT_CATEGORY = 'Other';
@@ -29,8 +17,6 @@ export function isValidMenuItem(raw) {
   );
 }
 
-
-
 export function createMenuItem(raw) {
   if (!isValidMenuItem(raw)) return null;
 
@@ -42,11 +28,9 @@ export function createMenuItem(raw) {
   };
 }
 
-
 export function isItemOrderable(restaurant, item) {
   return isRestaurantOrderable(restaurant) && Boolean(item) && item.isAvailable === true;
 }
-
 
 export function summarizeMenu(items) {
   return {
@@ -54,7 +38,6 @@ export function summarizeMenu(items) {
     available: items.filter((item) => item.isAvailable === true).length,
   };
 }
-
 
 export function groupMenuItemsIntoSections(items) {
   const sections = [];

@@ -1,12 +1,13 @@
-insert into public.restaurants (id, name, cuisine, description, address, is_available) values
-  ('p1', 'Cairo Koshary House', 'Egyptian', 'Home-style Egyptian comfort food, famous for its koshary and baladi bread specials.', 'Street 90, Fifth Settlement, New Cairo', true),
-  ('p2', 'Nile Grill', 'Grill', 'Charcoal-grilled meats and mezze, cooked fresh to order.', 'Services Area, B10, Madinaty', true),
-  ('p3', 'Falafel Express', 'Street Food', 'Quick, filling Egyptian street food: falafel, ful and crispy sides.', 'Al Mehwar Street, El Sherouk City', true),
-  ('p4', 'Sushi Garden', 'Japanese', 'Fresh sushi rolls and Japanese favourites.', 'Waterway, Fifth Settlement, New Cairo', false),
-  ('p5', 'Burger Yard', 'Burgers', 'Juicy smash burgers, loaded fries and thick shakes.', 'Open Air Mall, Madinaty', true),
-  ('p6', 'Green Bowl', 'Healthy', 'Healthy bowls and salads made with fresh, local ingredients.', 'Gamal Abdel Nasser Street, El Sherouk City', true),
-  ('p7', 'Pasta Corner', 'Italian', 'Classic Italian pasta and wood-fired pizza.', 'Lotus Area, Tagamoa El Khames, New Cairo', false)
-on conflict (id) do update set name = excluded.name, cuisine = excluded.cuisine, description = excluded.description, address = excluded.address, is_available = excluded.is_available;
+
+insert into public.restaurants (id, name, cuisine, description, address, latitude, longitude, location_source, delivery_time, opening_hours, is_available) values
+  ('p1', 'Cairo Koshary House', 'Egyptian', 'Home-style Egyptian comfort food, famous for its koshary and baladi bread specials.', 'Street 90, Fifth Settlement, New Cairo', 30.01, 31.49, 'demo-district', '25–35 min', '10:00 AM – 11:00 PM', true),
+  ('p2', 'Nile Grill', 'Grill', 'Charcoal-grilled meats and mezze, cooked fresh to order.', 'Services Area, B10, Madinaty', 30.10, 31.64, 'demo-district', '35–45 min', '12:00 PM – 12:00 AM', true),
+  ('p3', 'Falafel Express', 'Street Food', 'Quick, filling Egyptian street food: falafel, ful and crispy sides.', 'Al Mehwar Street, El Sherouk City', 30.12, 31.61, 'demo-district', '15–25 min', '8:00 AM – 2:00 AM', true),
+  ('p4', 'Sushi Garden', 'Japanese', 'Fresh sushi rolls and Japanese favourites.', 'Waterway, Fifth Settlement, New Cairo', 30.01, 31.49, 'demo-district', '40–50 min', '1:00 PM – 11:00 PM', false),
+  ('p5', 'Burger Yard', 'Burgers', 'Juicy smash burgers, loaded fries and thick shakes.', 'Open Air Mall, Madinaty', 30.10, 31.64, 'demo-district', '25–35 min', '12:00 PM – 1:00 AM', true),
+  ('p6', 'Green Bowl', 'Healthy', 'Healthy bowls and salads made with fresh, local ingredients.', 'Gamal Abdel Nasser Street, El Sherouk City', 30.12, 31.61, 'demo-district', '20–30 min', '9:00 AM – 9:00 PM', true),
+  ('p7', 'Pasta Corner', 'Italian', 'Classic Italian pasta and wood-fired pizza.', 'Lotus Area, Tagamoa El Khames, New Cairo', 30.01, 31.43, 'demo-district', '30–40 min', '12:00 PM – 11:00 PM', false)
+on conflict (id) do update set name = excluded.name, cuisine = excluded.cuisine, description = excluded.description, address = excluded.address, latitude = excluded.latitude, longitude = excluded.longitude, location_source = excluded.location_source, delivery_time = excluded.delivery_time, opening_hours = excluded.opening_hours, is_available = excluded.is_available;
 
 insert into public.menu_items (id, restaurant_id, name, description, category, price, is_available) values
   ('m101', 'p1', 'Classic Koshary', 'Rice, macaroni and lentils topped with crispy onions, chickpeas and tomato sauce.', 'Mains', 4500, true),

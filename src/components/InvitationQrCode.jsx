@@ -1,19 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 import { radius, spacing } from '../theme/theme';
-
-
-
 const DARK = '#000000';
 const LIGHT = '#FFFFFF';
 const QUIET_ZONE_MODULES = 4;
 const TARGET_SIZE = 200;
 
-
-
 export default function InvitationQrCode({ qr, label }) {
   if (!qr?.rows?.length) return null;
 
-  
   const moduleSize = Math.max(1, Math.floor(TARGET_SIZE / (qr.size + QUIET_ZONE_MODULES * 2)));
   const quiet = moduleSize * QUIET_ZONE_MODULES;
 

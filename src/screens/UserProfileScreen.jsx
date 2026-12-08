@@ -12,7 +12,7 @@ export default function UserProfileScreen({ user, onBack, onSave }) {
 
   const save = async () => {
     const saved = await actions.save();
-    if (saved) Alert.alert('Profile saved', 'Your profile details are saved on this device and will sync when possible.');
+    if (saved) Alert.alert('Profile saved', 'Your profile was updated successfully.');
   };
 
   return (
@@ -24,7 +24,7 @@ export default function UserProfileScreen({ user, onBack, onSave }) {
         <View style={styles.card}>
           <TextField label="Display name" value={state.displayName} onChangeText={actions.setDisplayName} error={state.errors.displayName} placeholder="Your full name" autoCapitalize="words" />
           <TextField label="Email address" value={state.email} editable={false} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-          <TextField label="Egyptian mobile number" value={state.phone} onChangeText={actions.setPhone} error={state.errors.phone} placeholder="010 1234 5678" keyboardType="phone-pad" />
+          <TextField label="Mobile number" value={state.phone} onChangeText={actions.setPhone} error={state.errors.phone} placeholder="010 1234 5678" keyboardType="phone-pad" />
           <FormMessage message={state.formError} />
           <AppButton title={state.isSaving ? 'Saving...' : 'Save changes'} onPress={save} disabled={state.isSaving} />
         </View>

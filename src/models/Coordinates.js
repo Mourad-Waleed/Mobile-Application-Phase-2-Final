@@ -1,8 +1,5 @@
 
 
-
-
-
 export function isValidCoordinates(point) {
   return Boolean(
     point &&
@@ -16,7 +13,6 @@ export function isValidCoordinates(point) {
       point.longitude <= 180
   );
 }
-
 
 export function createCoordinates(latitude, longitude) {
   return isValidCoordinates({ latitude, longitude }) ? { latitude, longitude } : null;
