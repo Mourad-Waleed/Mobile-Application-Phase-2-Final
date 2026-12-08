@@ -1,3 +1,5 @@
+
+
 import * as Location from 'expo-location';
 import { getCurrentCoordinates } from '../src/services/locationService';
 import { ERROR_CODES } from '../src/utils/errors';

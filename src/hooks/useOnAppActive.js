@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
+
+
+
 export default function useOnAppActive(enabled, onActive) {
   const callbackRef = useRef(onActive);
   callbackRef.current = onActive;

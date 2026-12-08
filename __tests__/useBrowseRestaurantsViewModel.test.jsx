@@ -1,3 +1,6 @@
+
+
+
 import { act, renderHook } from '@testing-library/react-native';
 import { providers } from '../src/data/mockData';
 import { resetDataSource, setDataSource } from '../src/repositories/restaurantRepository';
@@ -5,7 +8,6 @@ import { openAppSettings } from '../src/services/deviceSettings';
 import { getCurrentCoordinates, hasLocationPermission } from '../src/services/locationService';
 import { isGoogleMapsConfigured, loadMapsModule } from '../src/services/mapsConfig';
 import { ERROR_CODES, fail, ok, sourceError } from '../src/utils/errors';
-import { diag } from '../src/utils/diag';
 import * as geo from '../src/utils/geo';
 import useBrowseRestaurantsViewModel from '../src/viewmodels/useBrowseRestaurantsViewModel';
 
@@ -18,7 +20,6 @@ jest.mock('../src/services/mapsConfig', () => ({
   loadMapsModule: jest.fn(),
 }));
 jest.mock('../src/services/deviceSettings', () => ({ openAppSettings: jest.fn() }));
-jest.mock('../src/utils/diag', () => ({ diag: jest.fn(), round2: (n) => n }));
 
 const FAKE_MAPS = { __esModule: true, default: 'FakeMapView', Marker: 'FakeMarker', PROVIDER_GOOGLE: 'google' };
 const NEAR_MADINATY = { latitude: 30.1, longitude: 31.64, accuracy: 10 };
@@ -39,6 +40,8 @@ function useSource(fetchProviders) {
 const flush = () => act(async () => {});
 const advance = (ms) => act(async () => { jest.advanceTimersByTime(ms); });
 const names = (vm) => vm.state.rows.map((row) => row.restaurant.name);
+
+
 
 async function setup(props = {}) {
   const renders = [];
@@ -70,7 +73,7 @@ beforeEach(() => {
   useSource(async () => providers);
 });
 afterEach(async () => {
-  await flush();
+  await flush(); 
   jest.clearAllTimers();
   jest.useRealTimers();
   jest.restoreAllMocks();
@@ -122,7 +125,7 @@ describe('repository errors and Retry', () => {
     let attempts = 0;
     useSource(async () => {
       attempts += 1;
-      if (attempts <= 2) throw sourceError(ERROR_CODES.SERVER);
+      if (attempts <= 2) throw sourceError(ERROR_CODES.SERVER); 
       return providers;
     });
     const { vm } = await setup();
@@ -170,7 +173,7 @@ describe('search, validation and debounce', () => {
   test('the query updates at once, but the repository is asked only after the user pauses', async () => {
     const spy = useSource(async () => providers);
     const { vm } = await setup();
-    const callsAfterLoad = spy.mock.calls.length;
+    const callsAfterLoad = spy.mock.calls.length; 
 
     await act(async () => vm().actions.setQuery('n'));
     await act(async () => vm().actions.setQuery('ni'));
@@ -207,7 +210,7 @@ describe('search, validation and debounce', () => {
     expect(vm().state.count).toBe(1);
 
     await act(async () => vm().actions.setQuery(''));
-    await flush();
+    await flush(); 
     expect(vm().state.count).toBe(7);
     expect(vm().state.hasFilters).toBe(false);
   });
@@ -223,7 +226,7 @@ describe('search, validation and debounce', () => {
     await advance(300);
     expect(vm().state.maxQueryLength).toBe(50);
     expect(vm().state.queryError).toMatch(/50/);
-    expect(spy.mock.calls.length).toBe(callsBefore);
+    expect(spy.mock.calls.length).toBe(callsBefore); 
     expect(names(vm())).toEqual(['Nile Grill']);
     expect(vm().state.status).toBe('ready');
   });
@@ -291,6 +294,7 @@ describe('stale requests and intermediate renders', () => {
     const slow = deferred();
     const fast = deferred();
     let listCalls = 0;
+    
     useSource(() => {
       listCalls += 1;
       if (listCalls === 3) return slow.promise;
@@ -304,9 +308,9 @@ describe('stale requests and intermediate renders', () => {
     await act(async () => vm().actions.setQuery('burger'));
     await advance(300);
 
-    await act(async () => fast.resolve(providers));
+    await act(async () => fast.resolve(providers)); 
     expect(names(vm())).toEqual(['Burger Yard']);
-    await act(async () => slow.resolve(providers));
+    await act(async () => slow.resolve(providers)); 
     expect(names(vm())).toEqual(['Burger Yard']);
     expect(vm().state.count).toBe(1);
     renders.forEach((render) => expect(render.count === 7 || render.count === 1 || render.count === 0).toBe(true));
@@ -324,7 +328,7 @@ describe('stale requests and intermediate renders', () => {
 
     await act(async () => vm().actions.selectCuisine('Grill'));
     expect(vm().state.isRefreshing).toBe(true);
-    expect(vm().state.count).toBe(7);
+    expect(vm().state.count).toBe(7); 
     expect(vm().state.status).toBe('ready');
 
     await act(async () => next.resolve(providers));
@@ -361,16 +365,16 @@ describe('Nearest to you (GPS)', () => {
   test('toggling reads the location once, sorts by distance and labels approximate distances', async () => {
     getCurrentCoordinates.mockResolvedValue(ok(NEAR_MADINATY));
     const { vm } = await setup();
-    expect(names(vm())[0]).toBe('Cairo Koshary House');
+    expect(names(vm())[0]).toBe('Cairo Koshary House'); 
 
     await act(async () => vm().actions.toggleNearest());
     await flush();
 
     expect(getCurrentCoordinates).toHaveBeenCalledTimes(1);
     expect(vm().state.nearest).toBe(true);
-    expect(names(vm()).slice(0, 2)).toEqual(['Nile Grill', 'Burger Yard']);
-    expect(names(vm()).slice(2, 4)).toEqual(['Falafel Express', 'Green Bowl']);
-    expect(names(vm())[6]).toBe('Pasta Corner');
+    expect(names(vm()).slice(0, 2)).toEqual(['Nile Grill', 'Burger Yard']); 
+    expect(names(vm()).slice(2, 4)).toEqual(['Falafel Express', 'Green Bowl']); 
+    expect(names(vm())[6]).toBe('Pasta Corner'); 
     expect(vm().state.rows[0].distanceLabel).toBe('~0 m');
     expect(vm().state.map.userLocation).toMatchObject({ latitude: 30.1, longitude: 31.64 });
   });
@@ -378,7 +382,7 @@ describe('Nearest to you (GPS)', () => {
   test('distances are real great-circle distances and demo coordinates stay marked approximate', async () => {
     getCurrentCoordinates.mockResolvedValue(ok(NEAR_LOTUS));
     const { vm } = await setup();
-    await act(async () => vm().actions.setQuery('an'));
+    await act(async () => vm().actions.setQuery('an')); 
     await advance(300);
     expect(names(vm())).toEqual(['Cairo Koshary House', 'Sushi Garden', 'Pasta Corner']);
 
@@ -487,7 +491,7 @@ describe('location errors, retry and device settings', () => {
     expect(vm().state.locationError.code).toBe(ERROR_CODES.LOCATION_PERMISSION_DENIED);
     expect(vm().state.locationAction).toBe('retry');
     expect(vm().state.nearest).toBe(false);
-    expect(names(vm())[0]).toBe('Cairo Koshary House');
+    expect(names(vm())[0]).toBe('Cairo Koshary House'); 
 
     await act(async () => vm().actions.retryLocation());
     await flush();
@@ -548,42 +552,9 @@ describe('location errors, retry and device settings', () => {
     await flush();
     expect(vm().state.nearest).toBe(true);
 
-    await act(async () => vm().actions.toggleNearest());
+    await act(async () => vm().actions.toggleNearest()); 
     expect(vm().state.nearest).toBe(false);
     expect(getCurrentCoordinates).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('GPS diagnostics are preserved (temporary, until verified on the phone)', () => {
-  test('the same diagnostic stages are logged as before the migration', async () => {
-    getCurrentCoordinates.mockResolvedValue(ok(NEAR_MADINATY));
-    const { vm } = await setup();
-    diag.mockClear();
-
-    await act(async () => vm().actions.toggleNearest());
-    await flush();
-
-    const stages = diag.mock.calls.map((call) => call[0]);
-    expect(stages).toContain('1 chip onPress FIRED');
-    expect(stages).toContain('2 handleNearestPress entered');
-    expect(stages).toContain('3 locate() resolved in screen');
-    expect(stages).toContain('R state');
-    expect(stages.indexOf('1 chip onPress FIRED')).toBeLessThan(stages.indexOf('2 handleNearestPress entered'));
-    expect(stages.indexOf('2 handleNearestPress entered')).toBeLessThan(stages.indexOf('3 locate() resolved in screen'));
-    expect(diag.mock.calls.find((call) => call[0] === '2 handleNearestPress entered')[1]).toEqual({ locating: false, nearest: false });
-    expect(diag.mock.calls.find((call) => call[0] === '3 locate() resolved in screen')[1]).toEqual({ located: true });
-  });
-
-  test('Try again is logged from stage 2 on, without stage 1 (exactly as before)', async () => {
-    getCurrentCoordinates.mockResolvedValue(fail(ERROR_CODES.LOCATION_UNAVAILABLE));
-    const { vm } = await setup();
-    diag.mockClear();
-
-    await act(async () => vm().actions.retryLocation());
-    await flush();
-    const stages = diag.mock.calls.map((call) => call[0]);
-    expect(stages).not.toContain('1 chip onPress FIRED');
-    expect(stages).toContain('2 handleNearestPress entered');
   });
 });
 
@@ -601,7 +572,7 @@ describe('List / Map views', () => {
     expect(vm().state.showMap).toBe(false);
 
     await act(async () => vm().actions.setViewMode('nonsense'));
-    expect(vm().state.viewMode).toBe('list');
+    expect(vm().state.viewMode).toBe('list'); 
   });
 
   test('no map for an empty result, even in Map view', async () => {
@@ -616,7 +587,7 @@ describe('List / Map views', () => {
 
   test('markers: one group per distinct location with names, restaurants and approximate flags', async () => {
     const { vm } = await setup();
-    expect(vm().state.map.groups).toEqual([]);
+    expect(vm().state.map.groups).toEqual([]); 
 
     await act(async () => vm().actions.setViewMode('map'));
     const { groups, hasApproximateLocations, unmappedRestaurants } = vm().state.map;
@@ -630,7 +601,7 @@ describe('List / Map views', () => {
     expect(groups[1].key).toBe('30.1,31.64');
     expect(groups[1].coordinate).toEqual({ latitude: 30.1, longitude: 31.64 });
     expect(groups[1].restaurants.map((r) => r.restaurant.providerId)).toEqual(['p2', 'p5']);
-    expect(groups.every((g) => g.isApproximate)).toBe(true);
+    expect(groups.every((g) => g.isApproximate)).toBe(true); 
     expect(hasApproximateLocations).toBe(true);
     expect(unmappedRestaurants).toEqual([]);
   });
@@ -679,15 +650,15 @@ describe('List / Map views', () => {
     await act(async () => vm().actions.selectMapGroup('30.1,31.64'));
     await act(async () => vm().actions.setViewMode('list'));
     await act(async () => vm().actions.setViewMode('map'));
-    expect(vm().state.map.selectedGroup).toBeNull();
+    expect(vm().state.map.selectedGroup).toBeNull(); 
 
     await act(async () => vm().actions.selectMapGroup('30.1,31.64'));
-    await act(async () => vm().actions.selectCuisine('Italian'));
+    await act(async () => vm().actions.selectCuisine('Italian')); 
     await flush();
     expect(vm().state.map.selectedGroup).toBeNull();
     await act(async () => vm().actions.selectCuisine(null));
     await flush();
-    expect(vm().state.map.selectedGroup).toBeNull();
+    expect(vm().state.map.selectedGroup).toBeNull(); 
   });
 
   test('an unknown group key selects nothing', async () => {
@@ -723,7 +694,7 @@ describe('map availability (Expo Go fallback)', () => {
     expect(vm().state.map.available).toBe(false);
     expect(vm().state.map.mapsModule).toBeNull();
     await act(async () => vm().actions.setViewMode('map'));
-    expect(vm().state.showMap).toBe(true);
+    expect(vm().state.showMap).toBe(true); 
   });
 
   test('native module cannot be loaded -> unavailable', async () => {
@@ -744,7 +715,7 @@ describe('user location on the map', () => {
     expect(vm().state.map.showUserLocation).toBe(false);
     expect(vm().state.map.userLocation).toBeNull();
     expect(getCurrentCoordinates).not.toHaveBeenCalled();
-    expect(hasLocationPermission).toHaveBeenCalled();
+    expect(hasLocationPermission).toHaveBeenCalled(); 
   });
 
   test('permission already granted shows the user without reading the GPS', async () => {

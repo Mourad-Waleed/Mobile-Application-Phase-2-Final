@@ -1,9 +1,12 @@
+
+
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { menuItems, providers } from '../src/data/mockData';
 import { resetDataSource, setDataSource } from '../src/repositories/restaurantRepository';
 import MenuScreen from '../src/screens/MenuScreen';
 import RestaurantDetailsScreen from '../src/screens/RestaurantDetailsScreen';
 import { ERROR_CODES, sourceError } from '../src/utils/errors';
+
 
 function mockSource(overrides = {}) {
   const source = {
@@ -31,7 +34,7 @@ async function renderMenu(props = {}) {
 
 afterEach(() => resetDataSource());
 
-describe('MenuScreen - loading and content', () => {
+describe('MenuScreen – loading and content', () => {
   test('shows loading, then the restaurant name, categories, items, descriptions and prices', async () => {
     let release;
     mockSource({
@@ -44,30 +47,31 @@ describe('MenuScreen - loading and content', () => {
     });
 
     await renderMenu();
-    expect(screen.getByText('Loading menu...')).toBeTruthy();
+    expect(screen.getByText('Loading menu…')).toBeTruthy();
 
     await act(async () => release());
-    expect(screen.queryByText('Loading menu...')).toBeNull();
+    expect(screen.queryByText('Loading menu…')).toBeNull();
     expect(screen.getByText('Cairo Koshary House menu')).toBeTruthy();
     ['Mains', 'Desserts', 'Drinks'].forEach((title) => expect(screen.getByText(title)).toBeTruthy());
     expect(screen.getByText('Classic Koshary')).toBeTruthy();
     expect(screen.getByText(/Rice, macaroni and lentils/)).toBeTruthy();
+    
     expect(screen.getByText('EGP 45.00')).toBeTruthy();
-    expect(screen.getByText('EGP 25.00')).toBeTruthy();
+    expect(screen.getByText('EGP 25.00')).toBeTruthy(); 
   });
 
-  test("shows only the selected restaurant's menu, with correct prices", async () => {
+  test('shows only the selected restaurant’s menu, with correct prices', async () => {
     mockSource();
     await renderMenu({ providerId: 'p2' });
 
     expect(screen.getByText('Nile Grill menu')).toBeTruthy();
     expect(screen.getByText('Mixed Grill Plate')).toBeTruthy();
-    expect(screen.getByText('EGP 155.00')).toBeTruthy();
+    expect(screen.getByText('EGP 155.00')).toBeTruthy(); 
     expect(screen.queryByText('Classic Koshary')).toBeNull();
   });
 });
 
-describe('MenuScreen - invalid or unknown restaurants are never orderable', () => {
+describe('MenuScreen – invalid or unknown restaurants are never orderable', () => {
   test.each([[undefined], [null], [''], ['   ']])('invalid id %p shows an invalid-restaurant state', async (bad) => {
     mockSource();
     const handlers = await renderMenu({ providerId: bad });
@@ -91,7 +95,7 @@ describe('MenuScreen - invalid or unknown restaurants are never orderable', () =
   });
 });
 
-describe('MenuScreen - empty menu and item validation', () => {
+describe('MenuScreen – empty menu and item validation', () => {
   test('a restaurant with no items shows the empty-menu state', async () => {
     mockSource({ fetchMenuItems: jest.fn(async () => []) });
     await renderMenu();
@@ -126,7 +130,7 @@ describe('MenuScreen - empty menu and item validation', () => {
 
   test('unavailable items are marked and cannot be opened or ordered', async () => {
     mockSource();
-    const handlers = await renderMenu();
+    const handlers = await renderMenu(); 
 
     expect(screen.getByText('Unavailable')).toBeTruthy();
     await fireEvent.press(screen.getByText('Molokhia with Chicken'));
@@ -146,7 +150,7 @@ describe('MenuScreen - empty menu and item validation', () => {
 
   test('an unavailable restaurant shows a read-only banner and cannot add to cart', async () => {
     mockSource();
-    const handlers = await renderMenu({ providerId: 'p4' });
+    const handlers = await renderMenu({ providerId: 'p4' }); 
 
     expect(screen.getByText(/unavailable right now\. This menu is read-only/)).toBeTruthy();
     await fireEvent.press(screen.getByText('California Roll'));
@@ -155,7 +159,7 @@ describe('MenuScreen - empty menu and item validation', () => {
   });
 });
 
-describe('MenuScreen - errors and Retry', () => {
+describe('MenuScreen – errors and Retry', () => {
   test('a server failure shows a friendly error without technical text', async () => {
     mockSource({
       fetchMenuItems: jest.fn(async () => {
@@ -201,8 +205,8 @@ describe('RestaurantDetailsScreen', () => {
 
     expect(screen.getByText('Nile Grill')).toBeTruthy();
     expect(screen.getByText('Services Area, B10, Madinaty')).toBeTruthy();
-    expect(screen.getByText('35-45 min')).toBeTruthy();
-    expect(screen.getByText('6 of 7 items available')).toBeTruthy();
+    expect(screen.getByText('35–45 min')).toBeTruthy();
+    expect(screen.getByText('6 of 7 items available')).toBeTruthy(); 
 
     await fireEvent.press(screen.getByText('View menu'));
     expect(onViewMenu).toHaveBeenCalledWith('p2');
@@ -242,7 +246,7 @@ describe('RestaurantDetailsScreen', () => {
       }),
     });
     await render(<RestaurantDetailsScreen providerId="p1" onBack={jest.fn()} onViewMenu={jest.fn()} />);
-    expect(screen.getByText('Loading restaurant...')).toBeTruthy();
+    expect(screen.getByText('Loading restaurant…')).toBeTruthy();
 
     await act(async () => rejectFirst());
     expect(screen.getByText('Could not load this restaurant')).toBeTruthy();

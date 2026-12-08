@@ -6,8 +6,21 @@ import EmptyState from './EmptyState';
 import ErrorState from './ErrorState';
 import RestaurantCard from './RestaurantCard';
 
+
 const DEFAULT_REGION = { latitude: 30.05, longitude: 31.4, latitudeDelta: 0.5, longitudeDelta: 0.5 };
 const EDGE_PADDING = { top: 60, right: 60, bottom: 60, left: 60 };
+
+
+
+
+
+
+
+
+
+
+
+
 
 export default function RestaurantMap({
   maps,
@@ -120,7 +133,7 @@ export default function RestaurantMap({
           {status === 'loading' ? (
             <View style={styles.loading} accessibilityRole="progressbar" accessibilityLabel="Loading map">
               <ActivityIndicator size="large" color={colors.primary} />
-              <Text style={styles.loadingText}>Loading map...</Text>
+              <Text style={styles.loadingText}>Loading map…</Text>
             </View>
           ) : null}
         </View>

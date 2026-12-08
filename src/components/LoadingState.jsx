@@ -1,7 +1,7 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '../theme/theme';
 
-export default function LoadingState({ message = 'Loading...' }) {
+export default function LoadingState({ message = 'Loading…' }) {
   return (
     <View style={styles.container} accessibilityRole="progressbar" accessibilityLabel={message}>
       <ActivityIndicator size="large" color={colors.primary} />

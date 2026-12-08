@@ -1,5 +1,11 @@
 import { haversineKm } from './geo.js';
 
+
+
+
+
+
+
 const PRECISE_TYPES = ['ROOFTOP', 'RANGE_INTERPOLATED'];
 
 export function summarizeGeocodeResponse(provider, response) {
@@ -28,6 +34,7 @@ export function summarizeGeocodeResponse(provider, response) {
     candidate: point,
     locationType,
     partialMatch,
+    
     reliable: Boolean(point) && PRECISE_TYPES.includes(locationType) && !partialMatch,
     kmFromCurrentDemoPoint: point ? haversineKm(provider, point) : null,
   };

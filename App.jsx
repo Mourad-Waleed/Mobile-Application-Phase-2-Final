@@ -1,15 +1,27 @@
 import "./global.css";
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import TabBar from './src/components/TabBar';
+import NetworkStatusBanner from './src/components/NetworkStatusBanner';
 
 import {
+  finalizeGroup,
+  flushGroupPersistence,
   getGroupDetails,
+  initializeGroupRepository,
+  listGroupsForUser,
 } from './src/repositories/groupRepository';
+import { setupDatabase, getLocalCart, getLocalOrders, saveCartLocally } from './src/services/database';
+import { getCurrentUser, listenToAuthChanges, signOut, startAuthRefresh, stopAuthRefresh, updateUserProfile } from './src/services/authService';
+import { isSupabaseConfigured } from './src/services/supabase';
+import { createOrder } from './src/repositories/orderRepository';
+import { pullCartForGroup, pullCartForUser, pullGroupsForUser, pullOrdersForUser, syncPending, watchNetworkAndSync } from './src/services/syncService';
 
 import {
+  fetchRestaurants,
   getProviderById,
   getProviders,
 } from './src/repositories/restaurantRepository';
@@ -33,6 +45,9 @@ import SettingsScreen from './src/screens/SettingsScreen';
 import ShoppingCartScreen from './src/screens/ShoppingCartScreen';
 import SignUpScreen from './src/screens/SignUpScreen';
 import UserProfileScreen from './src/screens/UserProfileScreen';
+import MyGroupsScreen from './src/screens/MyGroupsScreen';
+import ComplaintsScreen from './src/screens/ComplaintsScreen';
+import NearbyRestaurantsScreen from './src/screens/NearbyRestaurantsScreen';
 
 const TAB_SCREENS = ['home', 'orderHistory', 'settings'];
 
@@ -44,11 +59,23 @@ export default function App() {
   const [user, setUser] = useState(null);
 
   const [cartItems, setCartItems] = useState([]);
+  const [groupCartItems, setGroupCartItems] = useState([]);
+  const [activeCartGroupId, setActiveCartGroupId] = useState(null);
+  const activeCartGroupRef = useRef(null);
+  const [orders, setOrders] = useState([]);
+  const [providers, setProviders] = useState(getProviders());
+  const [groups, setGroups] = useState([]);
   const [isGroupOrder, setIsGroupOrder] = useState(false);
   const [deliveryAddress, setDeliveryAddress] = useState(null);
   const [activeRestaurant, setActiveRestaurant] = useState(null);
+  const [currentOrder, setCurrentOrder] = useState(null);
+  const [cartRestaurantId, setCartRestaurantId] = useState(null);
+  const cartLoadedRef = useRef(false);
+  const groupCartLoadRef = useRef(0);
+  const cartContextLoadRef = useRef(0);
 
   const cartCount = cartItems.reduce((sum, line) => sum + line.quantity, 0);
+  const cartRestaurant = cartRestaurantId ? getProviderById(cartRestaurantId) : null;
 
   const navigate = (name, params = {}) => {
     setStack((previous) => [...previous, { name, params }]);
@@ -68,14 +95,211 @@ export default function App() {
     setStack((previous) => [...previous.slice(0, -1), { name, params }]);
   };
 
-  const handleAuthenticated = (authenticatedUser) => {
+  const loadUserData = async (authenticatedUser) => {
     setUser(authenticatedUser);
+    const providerResult = await fetchRestaurants();
+    if (!providerResult.error) setProviders(providerResult.data);
+    setIsGroupOrder(false);
+    activeCartGroupRef.current = null;
+    setActiveCartGroupId(null);
+    if (isSupabaseConfigured) {
+      try {
+        await pullGroupsForUser(authenticatedUser.userId);
+      } catch (error) {
+        console.warn('Unable to refresh your groups. Your saved groups on this device are still available.', error?.code);
+      }
+    }
+    try {
+      await initializeGroupRepository();
+      setGroups(await listGroupsForUser(authenticatedUser.userId));
+    } catch (error) {
+      console.warn('Saved groups could not be loaded. Please refresh to try again.', error?.code);
+    }
+
+    let savedCart = [];
+    try {
+      savedCart = isSupabaseConfigured
+        ? await pullCartForUser(authenticatedUser.userId, null)
+        : await getLocalCart(authenticatedUser.userId, null);
+    } catch (error) {
+      console.warn('Unable to refresh your cart. Showing the saved copy from this device.', error?.code);
+      try { savedCart = await getLocalCart(authenticatedUser.userId); } catch { savedCart = []; }
+    }
+    setCartItems(savedCart);
+    setGroupCartItems([]);
+    setCartRestaurantId(savedCart[0]?.providerId ?? null);
+    try {
+      const savedOrders = isSupabaseConfigured
+        ? await pullOrdersForUser(authenticatedUser.userId)
+        : await getLocalOrders(authenticatedUser.userId);
+      setOrders(savedOrders);
+    } catch (error) {
+      console.warn('Unable to refresh order history. Showing saved orders from this device.', error?.code);
+      try { setOrders(await getLocalOrders(authenticatedUser.userId)); } catch { setOrders([]); }
+    }
+    cartLoadedRef.current = true;
+    syncPending().catch((error) => console.warn('Some changes are waiting to sync. Please try again later.', error?.code));
     resetTo('home');
   };
 
-  const handleSignOut = () => {
+  const handleAuthenticated = async (authenticatedUser) => {
+    await loadUserData(authenticatedUser);
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+    } catch (error) {
+      Alert.alert('Could not sign out', 'Please check your connection and try again.');
+      return;
+    }
+    cartLoadedRef.current = false;
+    setCartItems([]);
+    setGroupCartItems([]);
+    activeCartGroupRef.current = null;
+    setActiveCartGroupId(null);
+    setOrders([]);
+    setGroups([]);
+    setIsGroupOrder(false);
+    setCartRestaurantId(null);
+    setActiveRestaurant(null);
+    setCurrentOrder(null);
+    setDeliveryAddress(null);
     setUser(null);
     resetTo('login');
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    let stopListening = () => {};
+    let stopNetwork = () => {};
+    startAuthRefresh();
+    const appStateSubscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') startAuthRefresh();
+      else stopAuthRefresh();
+    });
+
+    setupDatabase()
+      .then(() => initializeGroupRepository())
+      .then(() => {
+        if (isSupabaseConfigured) {
+          stopListening = listenToAuthChanges((authenticatedUser, event) => {
+            if (!mounted) return;
+            if (event === 'USER_UPDATED' && authenticatedUser) {
+              getCurrentUser()
+                .then((updatedUser) => { if (mounted && updatedUser) setUser(updatedUser); })
+                .catch((error) => console.warn('Updated profile could not be refreshed.', error?.code));
+            }
+            if (event === 'SIGNED_OUT' || !authenticatedUser) {
+              cartLoadedRef.current = false;
+              setUser(null);
+              resetTo('login');
+            }
+          });
+          return getCurrentUser();
+        }
+        return null;
+      })
+      .then((authenticatedUser) => {
+        if (mounted && authenticatedUser) loadUserData(authenticatedUser);
+      })
+      .catch((error) => {
+        console.warn('App storage could not be initialized. Please restart the app and try again.', error?.code);
+      });
+
+    stopNetwork = watchNetworkAndSync();
+    return () => {
+      mounted = false;
+      stopListening();
+      stopNetwork();
+      appStateSubscription.remove();
+      stopAuthRefresh();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user?.userId || !cartLoadedRef.current) return;
+    const groupId = activeCartGroupRef.current;
+    saveCartLocally(user.userId, cartItems, groupId)
+      .then(() => syncPending())
+      .then(async () => {
+        if (groupId && groupId === activeCartGroupRef.current) {
+          const requestId = ++groupCartLoadRef.current;
+          const membersCart = await pullCartForGroup(groupId);
+          if (requestId === groupCartLoadRef.current) setGroupCartItems(membersCart);
+        }
+      })
+      .catch((error) => console.warn('Cart saved on this device. It will sync when storage or connection is available.', error?.code));
+  }, [cartItems, user?.userId]);
+
+  useEffect(() => {
+    const requestId = ++groupCartLoadRef.current;
+    if (!activeCartGroupId || !isGroupOrder) {
+      setGroupCartItems([]);
+      return;
+    }
+    syncPending()
+      .then(() => pullCartForGroup(activeCartGroupId))
+      .then((items) => {
+        if (requestId === groupCartLoadRef.current) setGroupCartItems(items);
+      })
+      .catch((error) => {
+        console.warn('Other group selections could not be refreshed. Your own saved cart is still available.', error?.code);
+        if (requestId === groupCartLoadRef.current) setGroupCartItems([]);
+      });
+  }, [activeCartGroupId, isGroupOrder]);
+
+  const switchCartContext = async (groupId = null) => {
+    const requestId = ++cartContextLoadRef.current;
+    setIsGroupOrder(Boolean(groupId));
+    activeCartGroupRef.current = groupId || null;
+    setActiveCartGroupId(groupId || null);
+    cartLoadedRef.current = false;
+    if (!user?.userId) {
+      setCartItems([]);
+      setCartRestaurantId(null);
+      cartLoadedRef.current = true;
+      return;
+    }
+    try {
+      const saved = isSupabaseConfigured
+        ? await pullCartForUser(user.userId, groupId || null)
+        : await getLocalCart(user.userId, groupId || null);
+      if (requestId !== cartContextLoadRef.current) return;
+      setCartItems(saved);
+      setCartRestaurantId(saved[0]?.providerId || null);
+    } catch (error) {
+      console.warn('The selected cart could not be refreshed. Showing its saved local copy.', error?.code);
+      const saved = await getLocalCart(user.userId, groupId || null).catch(() => []);
+      if (requestId !== cartContextLoadRef.current) return;
+      setCartItems(saved);
+      setCartRestaurantId(saved[0]?.providerId || null);
+    } finally {
+      if (requestId === cartContextLoadRef.current) cartLoadedRef.current = true;
+    }
+  };
+
+  const reorderOrder = async (order) => {
+    const provider = getProviderById(order?.restaurantId);
+    if (!provider || !Array.isArray(order?.items) || order.items.length === 0) {
+      Alert.alert('Cannot reorder', 'The saved order does not contain items that can be added again.');
+      return;
+    }
+    await switchCartContext(null);
+    const createdAt = Date.now();
+    const items = order.items.map((item, index) => ({
+      cartItemId: `solo-${user?.userId || 'user'}-${createdAt}-${index}`,
+      menuItemId: item.menuItemId,
+      name: item.name,
+      price: Number(item.price || 0),
+      quantity: Number(item.quantity || 1),
+      providerId: provider.providerId,
+      groupId: null,
+    }));
+    setActiveRestaurant(provider);
+    setCartRestaurantId(provider.providerId);
+    setCartItems(items);
+    navigate('shoppingCart');
   };
 
   const addToCart = (item, providerId) => {
@@ -89,11 +313,7 @@ export default function App() {
       return;
     }
 
-    if (
-      activeRestaurant &&
-      activeRestaurant.providerId !== providerId &&
-      cartItems.length > 0
-    ) {
+    if (cartRestaurantId && cartRestaurantId !== providerId && cartItems.length > 0) {
       Alert.alert(
         'Different restaurant',
         'Your cart already contains items from another restaurant. Clear the existing cart before ordering from a different restaurant.'
@@ -102,6 +322,7 @@ export default function App() {
     }
 
     setActiveRestaurant(provider);
+    if (cartItems.length === 0) setCartRestaurantId(providerId);
 
     setCartItems((previous) => {
       const existing = previous.find(
@@ -119,32 +340,34 @@ export default function App() {
       return [
         ...previous,
         {
-          cartItemId: `${item.menuItemId}-${Date.now()}`,
+          cartItemId: `${activeCartGroupRef.current || 'solo'}-${user?.userId || 'guest'}-${item.menuItemId}`,
+          groupId: activeCartGroupRef.current || null,
           menuItemId: item.menuItemId,
           name: item.name,
           price: item.price,
           quantity: 1,
+          providerId,
         },
       ];
     });
   };
 
   const changeCartQuantity = (cartItemId, amount) => {
-    setCartItems((previous) =>
-      previous
-        .map((line) =>
-          line.cartItemId === cartItemId
-            ? { ...line, quantity: line.quantity + amount }
-            : line
-        )
-        .filter((line) => line.quantity > 0)
-    );
+    setCartItems((previous) => {
+      const next = previous
+        .map((line) => line.cartItemId === cartItemId ? { ...line, quantity: line.quantity + amount } : line)
+        .filter((line) => line.quantity > 0);
+      if (next.length === 0) setCartRestaurantId(null);
+      return next;
+    });
   };
 
   const removeCartItem = (cartItemId) => {
-    setCartItems((previous) =>
-      previous.filter((line) => line.cartItemId !== cartItemId)
-    );
+    setCartItems((previous) => {
+      const next = previous.filter((line) => line.cartItemId !== cartItemId);
+      if (next.length === 0) setCartRestaurantId(null);
+      return next;
+    });
   };
 
   const renderRoute = ({ name, params }) => {
@@ -175,9 +398,10 @@ export default function App() {
             onBrowsePress={() => navigate('browse')}
             onProviderPress={(providerId) => navigate('details', { providerId })}
             onGroupOrderPress={() => navigate('providers')}
-            onCartPress={() => navigate('shoppingCart')}
+            onCartPress={() => switchCartContext(null).then(() => navigate('shoppingCart'))}
             onNotificationsPress={() => navigate('notifications')}
             onProfilePress={() => navigate('userProfile')}
+            onMyGroupsPress={() => navigate('myGroups')}
           />
         );
 
@@ -188,8 +412,12 @@ export default function App() {
             autoFocusSearch={Boolean(params.focusSearch)}
             onBack={goBack}
             onProviderPress={(providerId) => navigate('details', { providerId })}
+            onNearbyPress={() => navigate('nearbyRestaurants')}
           />
         );
+
+      case 'nearbyRestaurants':
+        return <NearbyRestaurantsScreen onBack={goBack} />;
 
       case 'details':
         return (
@@ -199,7 +427,7 @@ export default function App() {
             onViewMenu={(providerId) => {
               setIsGroupOrder(false);
               setActiveRestaurant(getProviderById(providerId));
-              navigate('menu', { providerId });
+              switchCartContext(null).then(() => navigate('menu', { providerId }));
             }}
           />
         );
@@ -219,13 +447,14 @@ export default function App() {
         return (
           <ProviderDiscoveryScreen
             currentUser={user}
-            providers={getProviders()}
+            providers={providers}
             onBack={goBack}
             onJoinPress={() => navigate('joinGroup')}
             onProviderPress={(provider) =>
               navigate('details', { providerId: provider.providerId })
             }
             onStartGroup={(provider) => {
+              
               navigate('createGroup', { providerId: provider.providerId });
             }}
           />
@@ -242,8 +471,7 @@ export default function App() {
                 setIsGroupOrder(true);
                 setActiveRestaurant(getProviderById(group.providerId));
               }
-
-              replaceTop('groupDetails', { groupCode });
+              switchCartContext(groupCode).then(() => replaceTop('groupDetails', { groupCode }));
             }}
           />
         );
@@ -257,11 +485,12 @@ export default function App() {
             onViewMenu={(providerId) => {
               setIsGroupOrder(true);
               setActiveRestaurant(getProviderById(providerId));
-              navigate('menu', { providerId });
+              switchCartContext(params.groupCode).then(() => navigate('menu', { providerId }));
             }}
             onViewParticipants={() =>
               navigate('participants', { groupCode: params.groupCode })
             }
+            onViewSummary={() => navigate('groupSummary', { groupCode: params.groupCode, readOnly: true })}
           />
         );
 
@@ -283,8 +512,7 @@ export default function App() {
             onCreated={(groupCode) => {
               setIsGroupOrder(true);
               setActiveRestaurant(getProviderById(params.providerId));
-
-              replaceTop('groupDetails', { groupCode });
+              switchCartContext(groupCode).then(() => replaceTop('groupDetails', { groupCode }));
             }}
           />
         );
@@ -295,18 +523,25 @@ export default function App() {
             cartItems={cartItems}
             isGroupOrder={isGroupOrder}
             userName={user?.displayName ?? 'You'}
-            restaurantName={activeRestaurant?.name ?? 'Your restaurant'}
+            restaurantName={cartRestaurant?.name ?? 'Your restaurant'}
+            groupParticipants={Object.values(groupCartItems.reduce((result, item) => {
+              if (item.userId === user?.userId) return result;
+              const current = result[item.userId] || { userId: item.userId, name: item.userName || 'Participant', items: [] };
+              current.items.push(item);
+              result[item.userId] = current;
+              return result;
+            }, {}))}
             onBack={goBack}
             onChangeQuantity={changeCartQuantity}
             onRemoveItem={removeCartItem}
             onBrowseMenu={() => {
-              if (activeRestaurant) {
-                navigate('menu', { providerId: activeRestaurant.providerId });
+              if (cartRestaurant) {
+                navigate('menu', { providerId: cartRestaurant.providerId });
               } else {
                 navigate('browse');
               }
             }}
-            onContinue={() => navigate('groupSummary')}
+            onContinue={() => navigate('groupSummary', { groupCode: activeCartGroupId })}
           />
         );
 
@@ -314,8 +549,16 @@ export default function App() {
         return (
           <GroupOrderSummaryScreen
             cartItems={cartItems}
+            groupCartItems={groupCartItems}
+            userId={user?.userId}
+            userName={user?.displayName || 'You'}
             isGroupOrder={isGroupOrder}
-            restaurantName={activeRestaurant?.name ?? 'Cairo Koshary House'}
+            restaurantName={cartRestaurant?.name ?? 'Your restaurant'}
+            readOnly={Boolean(params.readOnly)}
+            canCheckout={!isGroupOrder || (() => {
+              const group = getGroupDetails(params.groupCode || activeCartGroupId);
+              return Boolean(group && group.status === 'Open' && new Date(group.deadlineAt).getTime() > Date.now() && group.organizerId === user?.userId);
+            })()}
             onBack={goBack}
             onContinue={() => navigate('deliveryAddress')}
           />
@@ -324,10 +567,44 @@ export default function App() {
       case 'deliveryAddress':
         return (
           <DeliveryAddressScreen
+            initialAddress={user?.savedAddress}
             onBack={goBack}
-            onConfirm={(address) => {
-              setDeliveryAddress(address);
-              navigate('orderTracking');
+            onConfirm={async (address, shouldSaveAddress = true) => {
+              try {
+                if (shouldSaveAddress) {
+                  const updatedUser = await updateUserProfile({ ...user, savedAddress: address, phone: address.phone || user?.phone || '' });
+                  setUser(updatedUser);
+                }
+                if (isGroupOrder) {
+                  const group = getGroupDetails(activeCartGroupId);
+                  if (!group || group.organizerId !== user?.userId) {
+                    throw new Error('Only the group organizer can confirm the group order.');
+                  }
+                }
+                const itemsForOrder = isGroupOrder
+                  ? [
+                      ...groupCartItems.filter((item) => item.userId !== user?.userId),
+                      ...cartItems.map((item) => ({ ...item, userId: user?.userId, userName: user?.displayName || 'You' })),
+                    ]
+                  : cartItems;
+                const order = await createOrder({ user, restaurant: cartRestaurant, items: itemsForOrder, deliveryAddress: address, groupId: activeCartGroupId });
+                if (isGroupOrder && activeCartGroupId) {
+                  try {
+                    finalizeGroup(activeCartGroupId, user);
+                    await flushGroupPersistence();
+                    setGroups(await listGroupsForUser(user.userId));
+                  } catch (groupError) {
+                    console.warn('The order was saved, but the group could not be closed.', groupError?.code);
+                    Alert.alert('Order placed', 'Your order was saved, but the group status could not be updated. Open My Groups and refresh to check it.');
+                  }
+                }
+                setCurrentOrder(order);
+                setOrders((previous) => [order, ...previous]);
+                setDeliveryAddress(address);
+                navigate('orderTracking');
+              } catch (error) {
+                throw new Error(error?.message || 'Unable to place order. Please try again.');
+              }
             }}
           />
         );
@@ -336,10 +613,25 @@ export default function App() {
         return (
           <OrderTrackingScreen
             address={deliveryAddress}
+            order={currentOrder}
             onBack={goBack}
+            onOrderUpdate={(updatedOrder) => {
+              setCurrentOrder(updatedOrder);
+              setOrders((previous) => previous.map((item) => item.id === updatedOrder.id ? updatedOrder : item));
+            }}
             onFinish={() => {
+              const completedGroupId = activeCartGroupRef.current;
+              cartLoadedRef.current = false;
+              if (user?.userId) {
+                saveCartLocally(user.userId, [], completedGroupId).then(() => syncPending()).catch(() => {});
+              }
+              activeCartGroupRef.current = null;
+              setActiveCartGroupId(null);
               setCartItems([]);
+              setGroupCartItems([]);
+              setCartRestaurantId(null);
               setDeliveryAddress(null);
+              setCurrentOrder(null);
               setIsGroupOrder(false);
               setActiveRestaurant(null);
               resetTo('home');
@@ -352,22 +644,79 @@ export default function App() {
           <UserProfileScreen
             user={user}
             onBack={goBack}
-            onSave={(updatedUser) => setUser(updatedUser)}
+            onSave={async (updatedUser) => {
+              try {
+                const savedUser = await updateUserProfile(updatedUser);
+                setUser(savedUser);
+                return true;
+              } catch (error) {
+                Alert.alert('Could not save profile', 'Your changes could not be saved. Please check your connection and try again.');
+                return false;
+              }
+            }}
           />
         );
 
       case 'settings':
-        return <SettingsScreen onSignOut={handleSignOut} />;
+        return (
+          <SettingsScreen
+            onSignOut={handleSignOut}
+            onOpenProfile={() => navigate('userProfile')}
+            onOpenGroups={() => navigate('myGroups')}
+            onOpenAddresses={() => navigate('savedAddress')}
+            onOpenComplaints={() => navigate('complaints')}
+          />
+        );
 
       case 'orderHistory':
         return (
           <OrderHistoryScreen
-            onReorder={(order) => navigate('details', { providerId: order.providerId })}
+            orders={orders}
+            onReorder={reorderOrder}
+            onOpenOrder={(order) => {
+              setCurrentOrder(order);
+              setDeliveryAddress(order.deliveryAddress || null);
+              navigate('orderTracking');
+            }}
           />
         );
 
+      case 'myGroups':
+        return (
+          <MyGroupsScreen
+            user={user}
+            onBack={goBack}
+            onOpenGroup={(groupCode) => {
+              const group = getGroupDetails(groupCode);
+              if (group) {
+                setIsGroupOrder(true);
+                setActiveRestaurant(getProviderById(group.providerId));
+                switchCartContext(groupCode).then(() => navigate('groupDetails', { groupCode }));
+              }
+            }}
+          />
+        );
+
+      case 'savedAddress':
+        return (
+          <DeliveryAddressScreen
+            initialAddress={user?.savedAddress}
+            mode="saved"
+            onBack={goBack}
+            onConfirm={async (address) => {
+              const updatedUser = await updateUserProfile({ ...user, savedAddress: address, phone: address.phone || user?.phone || '' });
+              setUser(updatedUser);
+              Alert.alert('Address saved', 'Your delivery address has been saved to your profile.');
+              resetTo('settings');
+            }}
+          />
+        );
+
+      case 'complaints':
+        return <ComplaintsScreen user={user} onBack={goBack} />;
+
       case 'notifications':
-        return <NotificationsScreen onBack={goBack} />;
+        return <NotificationsScreen onBack={goBack} orders={orders} groups={groups} />;
 
       default:
         return (
@@ -383,6 +732,7 @@ export default function App() {
 
   return (
     <View style={styles.app}>
+      <NetworkStatusBanner />
       <View style={styles.screens}>
         {stack.map((route, index) => (
           <View

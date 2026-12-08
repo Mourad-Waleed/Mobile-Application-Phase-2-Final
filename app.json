@@ -28,7 +28,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow $(PRODUCT_NAME) to use your camera to scan group invitation QR codes.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to scan group invitation QR codes and attach photos to complaints.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

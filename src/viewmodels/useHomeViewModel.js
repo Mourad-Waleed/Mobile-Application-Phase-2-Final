@@ -4,15 +4,30 @@ import { fetchCuisines, fetchFeaturedRestaurants } from '../repositories/restaur
 import { isRetryable } from '../utils/errors';
 import { validateProviderId } from '../utils/validation';
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 export const DEFAULT_FEATURED_LIMIT = 4;
+
+
 
 function toSection({ data, latestError, current }) {
   const error = current ? latestError : null;
   const items = current && data ? data : [];
   const status = error ? 'error' : current && data ? 'ready' : 'loading';
   return {
-    status,
-    error,
+    status, 
+    error, 
     canRetry: Boolean(error) && isRetryable(error),
     items,
     isEmpty: status === 'ready' && items.length === 0,
@@ -33,8 +48,10 @@ export default function useHomeViewModel({
     onCartPress,
     onNotificationsPress,
     onProfilePress,
+    onMyGroupsPress,
   } = navigation;
 
+  
   const cuisinesRequest = useAsyncData(() => fetchCuisines(), []);
   const featuredRequest = useAsyncData(() => fetchFeaturedRestaurants({ limit: featuredLimit }), [featuredLimit]);
 
@@ -59,6 +76,7 @@ export default function useHomeViewModel({
     },
     actions: {
       openSearch: () => onSearchPress?.(),
+      
       openCuisine: (name) => {
         const cuisine = createCuisine(name);
         if (!cuisine) return false;
@@ -66,6 +84,7 @@ export default function useHomeViewModel({
         return true;
       },
       openBrowse: () => onBrowsePress?.(),
+      
       openRestaurant: (providerId) => {
         if (validateProviderId(providerId)) return false;
         onProviderPress?.(providerId);
@@ -75,6 +94,7 @@ export default function useHomeViewModel({
       openCart: () => onCartPress?.(),
       openNotifications: () => onNotificationsPress?.(),
       openProfile: () => onProfilePress?.(),
+      openMyGroups: () => onMyGroupsPress?.(),
       retryCuisines: cuisinesRequest.reload,
       retryFeatured: featuredRequest.reload,
     },

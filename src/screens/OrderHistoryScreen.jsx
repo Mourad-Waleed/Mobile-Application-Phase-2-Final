@@ -1,128 +1,62 @@
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import ProviderThumb from '../components/ProviderThumb';
 import ScreenContainer from '../components/ScreenContainer';
 import { providerImages } from '../constants/images';
 import { colors, radius, spacing, typography } from '../theme/theme';
+import useOrderHistoryViewModel from '../viewmodels/useOrderHistoryViewModel';
 
-const orders = [
-  {
-    id: 'ORD-1001',
-    providerId: 'p5',
-    restaurant: 'Burger Yard',
-    items: '2 Burgers, 1 Fries, 2 Drinks',
-    date: 'Oct 20, 2026',
-    total: 420,
-    status: 'Completed',
-  },
-  {
-    id: 'ORD-1002',
-    providerId: 'p7',
-    restaurant: 'Pasta Corner',
-    items: '1 Penne Arrabbiata, 1 Margherita Pizza',
-    date: 'Oct 18, 2026',
-    total: 350,
-    status: 'Completed',
-  },
-  {
-    id: 'ORD-1003',
-    providerId: 'p6',
-    restaurant: 'Green Bowl',
-    items: '2 Quinoa Power Bowls',
-    date: 'Oct 15, 2026',
-    total: 280,
-    status: 'Cancelled',
-  },
-];
-
-const filters = ['All', 'Completed', 'Cancelled'];
-
-export default function OrderHistoryScreen({ onReorder }) {
-  const [selectedFilter, setSelectedFilter] = useState('All');
-
-  const filteredOrders =
-    selectedFilter === 'All'
-      ? orders
-      : orders.filter((order) => order.status === selectedFilter);
+export default function OrderHistoryScreen({ onReorder, onOpenOrder, orders = [] }) {
+  const { state, actions } = useOrderHistoryViewModel({ orders, onReorder, onOpenOrder });
 
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1">
       <View style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.title}>Order History</Text>
-          <Text style={styles.subtitle}>Your previous food orders</Text>
+          <Text style={styles.subtitle}>Orders placed from this account</Text>
         </View>
-
-        <View style={styles.filterRow}>
-          {filters.map((filter) => {
-            const isSelected = selectedFilter === filter;
-
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          {state.filters.map((filter) => {
+            const selected = state.filter === filter;
             return (
-              <TouchableOpacity
-                key={filter}
-                onPress={() => setSelectedFilter(filter)}
-                style={[styles.filterButton, isSelected && styles.selectedFilter]}
-              >
-                <Text style={[styles.filterText, isSelected && styles.selectedFilterText]}>
-                  {filter}
-                </Text>
+              <TouchableOpacity key={filter} onPress={() => actions.setFilter(filter)} style={[styles.filterButton, selected && styles.selectedFilter]}>
+                <Text style={[styles.filterText, selected && styles.selectedFilterText]}>{filter}</Text>
               </TouchableOpacity>
             );
           })}
-        </View>
-
+        </ScrollView>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.orderList}>
-          {filteredOrders.length === 0 ? (
+          {state.orders.length === 0 ? (
             <View style={styles.emptyState}>
               <Text style={styles.emptyTitle}>No orders found</Text>
-              <Text style={styles.emptyText}>Your orders in this category will appear here.</Text>
+              <Text style={styles.emptyText}>Orders from this account will appear here after checkout.</Text>
             </View>
-          ) : (
-            filteredOrders.map((order) => (
-              <View key={order.id} style={styles.orderCard}>
-                <View style={styles.orderTop}>
-                  <ProviderThumb image={providerImages[order.providerId]} size={46} />
-
-                  <View style={styles.restaurantInfo}>
-                    <Text style={styles.restaurantName}>{order.restaurant}</Text>
-                    <Text style={styles.orderId}>{order.id}</Text>
-                  </View>
-
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      order.status === 'Completed' ? styles.completedBadge : styles.cancelledBadge,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusText,
-                        order.status === 'Completed' ? styles.completedText : styles.cancelledText,
-                      ]}
-                    >
-                      {order.status}
-                    </Text>
-                  </View>
+          ) : state.orders.map((order) => (
+            <TouchableOpacity key={order.id} style={styles.orderCard} onPress={() => actions.openOrder(order)} activeOpacity={0.85}>
+              <View style={styles.orderTop}>
+                <ProviderThumb image={providerImages[order.restaurantId]} size={46} />
+                <View style={styles.restaurantInfo}>
+                  <Text style={styles.restaurantName}>{order.restaurant}</Text>
+                  <Text style={styles.orderId}>{order.displayId}</Text>
                 </View>
-
-                <View style={styles.divider} />
-
-                <Text style={styles.items}>{order.items}</Text>
-                <Text style={styles.date}>{order.date}</Text>
-
-                <View style={styles.orderBottom}>
-                  <View>
-                    <Text style={styles.totalLabel}>Total</Text>
-                    <Text style={styles.total}>EGP {order.total}</Text>
-                  </View>
-
-                  <TouchableOpacity style={styles.reorderButton} onPress={() => onReorder(order)}>
-                    <Text style={styles.reorderText}>Reorder</Text>
-                  </TouchableOpacity>
+                <View style={[styles.statusBadge, order.displayStatus === 'Completed' ? styles.completedBadge : order.displayStatus === 'Cancelled' ? styles.cancelledBadge : styles.processingBadge]}>
+                  <Text style={[styles.statusText, order.displayStatus === 'Completed' ? styles.completedText : order.displayStatus === 'Cancelled' ? styles.cancelledText : styles.processingText]}>{order.displayStatus}</Text>
                 </View>
               </View>
-            ))
-          )}
+              <View style={styles.divider} />
+              <Text style={styles.items}>{order.itemsText || 'Order items unavailable'}</Text>
+              <Text style={styles.date}>{order.dateText}</Text>
+              <View style={styles.orderBottom}>
+                <View>
+                  <Text style={styles.totalLabel}>Total</Text>
+                  <Text style={styles.total}>EGP {(Number(order.total || 0) / 100).toFixed(2)}</Text>
+                </View>
+                <TouchableOpacity style={styles.reorderButton} onPress={() => actions.reorder(order)}>
+                  <Text style={styles.reorderText}>Reorder</Text>
+                </TouchableOpacity>
+              </View>
+            </TouchableOpacity>
+          ))}
         </ScrollView>
       </View>
     </ScreenContainer>
@@ -172,6 +106,8 @@ const styles = StyleSheet.create({
   selectedFilterText: {
     color: colors.onPrimary,
   },
+  processingBadge: { backgroundColor: colors.primaryTint },
+  processingText: { color: colors.primary },
   orderList: {
     paddingBottom: spacing.xl,
     gap: spacing.md,

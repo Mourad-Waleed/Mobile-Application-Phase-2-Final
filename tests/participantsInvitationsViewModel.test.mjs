@@ -1,3 +1,4 @@
+
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import './helpers/setup.mjs';
@@ -14,6 +15,7 @@ const guest = { userId: 'u2', displayName: 'Guest' };
 const stranger = { userId: 'u3', displayName: 'Stranger' };
 const HOUR = 60 * 60 * 1000;
 
+
 const makeGroup = (offset = HOUR) => {
   const created = repository.createGroup(
     {
@@ -29,6 +31,7 @@ const makeGroup = (offset = HOUR) => {
 };
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
+
 
 async function setup({ code, user = organizer } = {}) {
   const props = { code };
@@ -97,7 +100,7 @@ test('changing the group code loads the new group', async () => {
   assert.equal(hook.view.group.code, first.code);
 
   props.code = second.code;
-  hook.view;
+  hook.view; 
   await settle();
   assert.equal(hook.view.group.code, second.code);
 });
@@ -160,6 +163,7 @@ test('incomplete participant data is handled', async () => {
 test('a group with no participants cannot be viewed, and does not crash', async () => {
   const group = makeGroup();
   group.participants = [];
+  
   const { hook } = await setup({ code: group.code });
   assert.equal(hook.view.status, 'forbidden');
 

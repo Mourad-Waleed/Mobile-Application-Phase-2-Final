@@ -6,10 +6,13 @@ const NO_CODE_ERROR = 'This group has no valid invitation code to share.';
 const shareFailureMessage = (code) =>
   `We could not open the share menu. You can still tell your friends the invitation code: ${code}.`;
 
+
+
 export default function useShareInvitation() {
   const [isSharing, setIsSharing] = useState(false);
   const [error, setError] = useState(null);
 
+  
   const busyRef = useRef(false);
   const isMountedRef = useRef(true);
 
@@ -20,6 +23,7 @@ export default function useShareInvitation() {
     };
   }, []);
 
+  
   const share = async (group) => {
     if (busyRef.current) return;
     setError(null);
@@ -33,6 +37,7 @@ export default function useShareInvitation() {
     busyRef.current = true;
     setIsSharing(true);
     try {
+      
       await Share.share({ message }, { dialogTitle: 'Share invitation' });
     } catch (shareFailure) {
       console.error('Sharing the invitation failed', shareFailure);

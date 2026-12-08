@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 
+
+
 export const MAP_LOAD_TIMEOUT_MS = 15000;
 
+
+
+
+
+
+
 export default function useMapLoadState({ enabled = true, timeoutMs = MAP_LOAD_TIMEOUT_MS } = {}) {
-  const [status, setStatus] = useState('loading');
+  const [status, setStatus] = useState('loading'); 
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {

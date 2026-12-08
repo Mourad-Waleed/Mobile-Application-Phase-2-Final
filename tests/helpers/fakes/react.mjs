@@ -1,3 +1,4 @@
+
 let current = null;
 
 export function useState(initial) {
@@ -26,6 +27,7 @@ export function useEffect(effect, deps) {
     host.slots[index] = { deps, cleanup: effect() };
   });
 }
+
 
 export function renderHook(hook) {
   const host = { slots: [], cursor: 0, effects: [] };

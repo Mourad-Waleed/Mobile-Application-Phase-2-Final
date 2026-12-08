@@ -1,22 +1,56 @@
+
+
+
+
+
+
+
+
 import { parse } from '@babel/parser';
 import fs from 'fs';
 import path from 'path';
 
 export const ROOT = path.resolve(__dirname, '..', '..');
 
+
+
+
+
+
 export const SCREEN_VIEWMODELS = {
+  'src/screens/LoginScreen.jsx': 'src/viewmodels/useLoginViewModel',
+  'src/screens/SignUpScreen.jsx': 'src/viewmodels/useSignUpViewModel',
   'src/screens/HomeScreen.jsx': 'src/viewmodels/useHomeViewModel',
   'src/screens/BrowseRestaurantsScreen.jsx': 'src/viewmodels/useBrowseRestaurantsViewModel',
+  'src/screens/NearbyRestaurantsScreen.jsx': 'src/viewmodels/useNearbyRestaurantsViewModel',
+  'src/screens/ProviderDiscoveryScreen.jsx': 'src/viewmodels/useProviderDiscoveryViewModel',
   'src/screens/RestaurantDetailsScreen.jsx': 'src/viewmodels/useRestaurantDetailsViewModel',
   'src/screens/MenuScreen.jsx': 'src/viewmodels/useMenuViewModel',
+  'src/screens/CreateGroupOrderScreen.jsx': 'src/viewmodels/useCreateGroupOrderViewModel',
+  'src/screens/JoinGroupOrderScreen.jsx': 'src/viewmodels/useJoinGroupOrderViewModel',
+  'src/screens/GroupOrderDetailsScreen.jsx': 'src/viewmodels/useGroupOrderDetailsViewModel',
+  'src/screens/ParticipantsInvitationsScreen.jsx': 'src/viewmodels/useParticipantsInvitationsViewModel',
+  'src/screens/ShoppingCartScreen.jsx': 'src/viewmodels/useShoppingCartViewModel',
+  'src/screens/GroupOrderSummaryScreen.jsx': 'src/viewmodels/useGroupOrderSummaryViewModel',
+  'src/screens/DeliveryAddressScreen.jsx': 'src/viewmodels/useDeliveryAddressViewModel',
+  'src/screens/OrderTrackingScreen.jsx': 'src/viewmodels/useOrderTrackingViewModel',
+  'src/screens/OrderHistoryScreen.jsx': 'src/viewmodels/useOrderHistoryViewModel',
+  'src/screens/MyGroupsScreen.jsx': 'src/viewmodels/useMyGroupsViewModel',
+  'src/screens/UserProfileScreen.jsx': 'src/viewmodels/useProfileViewModel',
+  'src/screens/SettingsScreen.jsx': 'src/viewmodels/useSettingsViewModel',
+  'src/screens/NotificationsScreen.jsx': 'src/viewmodels/useNotificationsViewModel',
+  'src/screens/ComplaintsScreen.jsx': 'src/viewmodels/useComplaintViewModel',
 };
+
 
 export const PURE_VIEW_COMPONENTS = [
   'src/components/RestaurantMap.jsx',
   'src/components/RestaurantLocationMap.jsx',
 ];
 
+
 export const PRESENTATION_HOOKS = ['src/hooks/useMapLoadState'];
+
 
 export const RULES = [
   {
@@ -55,9 +89,9 @@ export const RULES = [
   },
   {
     id: 'repositories',
-    title: 'Repositories never depend on screens, ViewModels or presentation components',
+    title: 'Repositories are data boundaries and never depend on screens, ViewModels or presentation components',
     files: () => listFiles('src/repositories'),
-    allowLayers: ['repositories', 'data', 'models', 'utils'],
+    allowLayers: ['repositories', 'data', 'models', 'services', 'utils'],
     allowPackages: [],
     allowAssets: false,
     exceptions: [
@@ -76,6 +110,10 @@ export const RULES = [
     forbidLayers: ['repositories', 'data', 'services', 'viewmodels', 'screens'],
   },
 ];
+
+
+
+
 
 function walk(node, visit) {
   if (Array.isArray(node)) {
@@ -98,6 +136,7 @@ function staticString(node) {
   }
   return null;
 }
+
 
 export function listImports(source) {
   const ast = parse(source, { sourceType: 'module', plugins: ['jsx'] });
@@ -129,12 +168,17 @@ export function listImports(source) {
   return found;
 }
 
+
+
+
+
 const ASSET_EXTENSION = /\.(png|jpe?g|gif|webp|bmp|ico|svg|ttf|otf|woff2?|mp3|mp4|wav|mov)$/i;
 
 function packageName(specifier) {
   const parts = specifier.split('/');
   return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
 }
+
 
 export function classify(fromFile, specifier) {
   if (ASSET_EXTENSION.test(specifier)) return { type: 'asset', specifier };
@@ -159,6 +203,11 @@ export function classify(fromFile, specifier) {
 
   return { type: 'project', target: withoutExtension, layer, specifier };
 }
+
+
+
+
+
 
 export function checkSource(source, filename, rule) {
   const violations = [];
@@ -185,6 +234,7 @@ export function checkSource(source, filename, rule) {
       return;
     }
 
+    
     const excepted = (rule.exceptions ?? []).some((e) => e.from === filename && e.target === info.target);
     const fileAllowed = (rule.allowFiles ?? []).includes(info.target);
     if (excepted || fileAllowed) return;
@@ -202,6 +252,10 @@ export function checkSource(source, filename, rule) {
 
   return violations;
 }
+
+
+
+
 
 export function readSource(relativePath) {
   return fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
@@ -222,6 +276,7 @@ export function listFiles(relativeDir) {
   });
   return out.sort();
 }
+
 
 export function checkRule(rule) {
   return rule.files().flatMap((file) => checkSource(readSource(file), file, rule));

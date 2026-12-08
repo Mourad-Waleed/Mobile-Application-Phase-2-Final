@@ -14,6 +14,7 @@ export default function GroupOrderDetailsScreen({
   onBack,
   onViewMenu,
   onViewParticipants,
+  onViewSummary,
 }) {
   const {
     status,
@@ -30,11 +31,12 @@ export default function GroupOrderDetailsScreen({
     cancel,
     openMenu,
     openParticipants,
-  } = useGroupOrderDetailsViewModel({ groupCode, user, onViewMenu, onViewParticipants });
+    openSummary,
+  } = useGroupOrderDetailsViewModel({ groupCode, user, onViewMenu, onViewParticipants, onViewSummary });
 
   if (status === 'loading') {
     return (
-      <ScreenContainer>
+      <ScreenContainer className="flex-1">
         <ScreenHeader title="Group Order" onBack={onBack} />
         <View style={styles.loading}>
           <ActivityIndicator color={colors.primary} accessibilityLabel="Loading group" />
@@ -45,7 +47,7 @@ export default function GroupOrderDetailsScreen({
 
   if (status === 'error') {
     return (
-      <ScreenContainer>
+      <ScreenContainer className="flex-1">
         <ScreenHeader title="Group Order" onBack={onBack} />
         <EmptyState
           title="Could not load group"
@@ -59,7 +61,7 @@ export default function GroupOrderDetailsScreen({
 
   if (status === 'forbidden') {
     return (
-      <ScreenContainer>
+      <ScreenContainer className="flex-1">
         <ScreenHeader title="Group Order" onBack={onBack} />
         <EmptyState title="Group unavailable" message={blockedMessage} />
       </ScreenContainer>
@@ -68,7 +70,7 @@ export default function GroupOrderDetailsScreen({
 
   if (!group) {
     return (
-      <ScreenContainer>
+      <ScreenContainer className="flex-1">
         <ScreenHeader title="Group Order" onBack={onBack} />
         <EmptyState title="Group not found" message="We couldn't find this group order." />
       </ScreenContainer>
@@ -90,7 +92,7 @@ export default function GroupOrderDetailsScreen({
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1">
       <ScreenHeader title={group.groupName} onBack={onBack} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -152,6 +154,11 @@ export default function GroupOrderDetailsScreen({
           ))}
         </View>
 
+        <AppButton
+          title="View Group Cart"
+          variant="secondary"
+          onPress={openSummary}
+        />
         <AppButton
           title="Participants & Invitations"
           variant="secondary"

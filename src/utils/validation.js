@@ -18,6 +18,30 @@ export function validateEmail(email) {
   return null;
 }
 
+export function normalizeEgyptianPhone(phone) {
+  const digits = String(phone ?? '').replace(/\D/g, '');
+  if (/^01[0125]\d{8}$/.test(digits)) return `+20${digits.slice(1)}`;
+  if (/^201[0125]\d{8}$/.test(digits)) return `+${digits}`;
+  return '';
+}
+
+export function validateEgyptianPhone(phone) {
+  if (!String(phone ?? '').trim()) return 'Please enter a phone number.';
+  if (!normalizeEgyptianPhone(phone)) {
+    return 'Enter an Egyptian mobile number starting with 010, 011, 012 or 015.';
+  }
+  return null;
+}
+
+export function validateDeliveryAddress(form) {
+  return collectErrors({
+    recipient: validateFullName(form?.recipient ?? ''),
+    phone: validateEgyptianPhone(form?.phone ?? ''),
+    street: form?.street?.trim() ? null : 'Enter the street and area.',
+    building: form?.building?.trim() ? null : 'Enter the building number or name.',
+  });
+}
+
 export function validateFullName(fullName) {
   const value = fullName.trim();
   if (!value) return 'Please enter your full name.';
@@ -44,7 +68,10 @@ export function validateConfirmPassword(password, confirmPassword) {
   return null;
 }
 
+
+
 export const MAX_SEARCH_LENGTH = 50;
+
 
 export function validateSearchQuery(query) {
   if (query === undefined || query === null) return null;
@@ -54,6 +81,7 @@ export function validateSearchQuery(query) {
   }
   return null;
 }
+
 
 export function normalizeSearchQuery(query) {
   if (typeof query !== 'string') return '';
@@ -67,6 +95,7 @@ export function validateProviderId(providerId) {
   return null;
 }
 
+
 export { isValidRestaurant as isValidProvider } from '../models/Restaurant';
 export { isValidMenuItem } from '../models/MenuItem';
 
@@ -78,15 +107,23 @@ function collectErrors(checks) {
   return errors;
 }
 
+
+
+
+
 export function validateGroupName(groupName) {
   return getGroupNameError(groupName);
 }
+
 
 export function validateDeadline(deadline, now = new Date()) {
   const result = parseDeadline(deadline, now);
   if (result.error) return result.error;
   if (result.date.getTime() <= now.getTime()) {
     return 'The deadline must be in the future. Choose a later time.';
+  }
+  if (result.date.getTime() > now.getTime() + 24 * 60 * 60 * 1000) {
+    return 'The group deadline must be within the next 24 hours.';
   }
   return null;
 }

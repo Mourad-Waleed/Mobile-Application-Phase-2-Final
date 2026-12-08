@@ -5,14 +5,29 @@ import { hasCoordinates, isRestaurantOrderable } from '../models/Restaurant';
 import { fetchMenu } from '../repositories/restaurantRepository';
 import { isGoogleMapsConfigured, loadMapsModule } from '../services/mapsConfig';
 
+
+
+
+
+
+
+
+
+
+
+
 export const READ_ONLY_NOTICE =
   "This restaurant is unavailable right now. You can read its menu, but you can't start a group order or order from it until it is available again.";
 
 export default function useRestaurantDetailsViewModel({ providerId, navigation = {} } = {}) {
   const { onBack, onViewMenu } = navigation;
 
+  
   const { data, error: latestError, reload, isFor } = useAsyncData(() => fetchMenu(providerId), [providerId]);
 
+  
+  
+  
   const current = isFor(providerId);
   const error = current ? latestError : null;
   const loaded = current ? data : null;
@@ -20,6 +35,7 @@ export default function useRestaurantDetailsViewModel({ providerId, navigation =
 
   const status = error ? 'error' : loaded ? 'ready' : 'loading';
 
+  
   const isReadOnly = !isRestaurantOrderable(restaurant);
 
   let menuSummary = null;
@@ -39,6 +55,7 @@ export default function useRestaurantDetailsViewModel({ providerId, navigation =
     ];
   }
 
+  
   let locationMap = null;
   if (restaurant && hasCoordinates(restaurant) && isGoogleMapsConfigured()) {
     const mapsModule = loadMapsModule();
@@ -52,6 +69,7 @@ export default function useRestaurantDetailsViewModel({ providerId, navigation =
     }
   }
 
+  
   const viewMenu = useCallback(() => {
     if (!restaurant) return false;
     onViewMenu?.(restaurant.providerId);
@@ -60,14 +78,14 @@ export default function useRestaurantDetailsViewModel({ providerId, navigation =
 
   return {
     state: {
-      status,
-      error,
+      status, 
+      error, 
       restaurant,
       isReadOnly,
       readOnlyNotice: isReadOnly && restaurant ? READ_ONLY_NOTICE : null,
       infoRows,
       menuSummary,
-      locationMap,
+      locationMap, 
       viewMenuLabel: isReadOnly ? 'View menu (read-only)' : 'View menu',
     },
     actions: {

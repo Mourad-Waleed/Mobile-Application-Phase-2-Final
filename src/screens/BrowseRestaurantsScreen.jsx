@@ -14,11 +14,14 @@ import { cuisineImages } from '../constants/images';
 import { colors, spacing, typography } from '../theme/theme';
 import useBrowseRestaurantsViewModel from '../viewmodels/useBrowseRestaurantsViewModel';
 
+
+
 export default function BrowseRestaurantsScreen({
   initialCuisine = null,
   autoFocusSearch = false,
   onBack,
   onProviderPress,
+  onNearbyPress,
 }) {
   const { state, actions } = useBrowseRestaurantsViewModel({
     initialCuisine,
@@ -37,7 +40,7 @@ export default function BrowseRestaurantsScreen({
     }
 
     if (state.status === 'loading') {
-      return <LoadingState message="Loading restaurants..." />;
+      return <LoadingState message="Loading restaurants…" />;
     }
 
     return (
@@ -88,7 +91,7 @@ export default function BrowseRestaurantsScreen({
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1">
       <ScreenHeader title="Restaurants" onBack={actions.goBack} />
       <View style={styles.controls}>
         <SearchBar
@@ -124,7 +127,7 @@ export default function BrowseRestaurantsScreen({
       </View>
       <View style={styles.sortRow}>
         <CuisineChip
-          label={state.locating ? 'Locating...' : 'Nearest to you'}
+          label={state.locating ? 'Locating…' : 'Nearest to you'}
           selected={state.nearest}
           onPress={actions.toggleNearest}
         />
@@ -135,6 +138,9 @@ export default function BrowseRestaurantsScreen({
             Sorted by distance from you. Distances are approximate (demo area locations).
           </Text>
         ) : null}
+      </View>
+      <View style={styles.nearbyButton}>
+        <AppButton title="Find real nearby restaurants" variant="secondary" onPress={onNearbyPress} />
       </View>
       {state.locationError ? (
         <View style={styles.locationError}>
@@ -178,6 +184,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: colors.textMuted,
   },
+  nearbyButton: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   locationError: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.sm,

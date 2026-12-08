@@ -15,7 +15,7 @@ import ScreenContainer from './ScreenContainer';
 
 export default function AuthLayout({ title, subtitle, children }) {
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1 bg-akeela-background">
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

@@ -1,10 +1,14 @@
 import { isValidCoordinates as isValidCoordinate } from '../models/Coordinates';
 
+
+
 const EARTH_RADIUS_KM = 6371;
 
 export { isValidCoordinate };
 
 const toRadians = (degrees) => (degrees * Math.PI) / 180;
+
+
 
 export function haversineKm(from, to) {
   if (!isValidCoordinate(from) || !isValidCoordinate(to)) return null;
@@ -17,6 +21,9 @@ export function haversineKm(from, to) {
 
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));
 }
+
+
+
 
 export function withDistances(providers, origin) {
   return providers
@@ -35,6 +42,7 @@ export function withDistances(providers, origin) {
     .map((entry) => entry.provider);
 }
 
+
 export function formatDistance(km) {
   if (typeof km !== 'number' || !Number.isFinite(km) || km < 0) return null;
   if (km < 1) return `${Math.round(km * 1000)} m`;
@@ -42,12 +50,19 @@ export function formatDistance(km) {
   return `${Math.round(km).toLocaleString('en-US')} km`;
 }
 
+
+
+
+
 export function getDistanceLabel(provider) {
   if (!provider || !('distanceKm' in provider)) return undefined;
   const distance = formatDistance(provider.distanceKm);
   if (!distance) return 'Distance unavailable';
   return provider.locationSource === 'demo-district' ? `~${distance}` : distance;
 }
+
+
+
 
 export function groupByLocation(providers) {
   const groups = new Map();

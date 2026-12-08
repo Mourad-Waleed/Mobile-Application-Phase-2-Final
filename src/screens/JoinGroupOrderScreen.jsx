@@ -26,7 +26,7 @@ export default function JoinGroupOrderScreen({ user, onBack, onJoined }) {
   } = useJoinGroupOrderViewModel({ user, onJoined });
 
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1">
       <ScreenHeader title="Join a Group Order" onBack={onBack} />
 
       <KeyboardAvoidingView
@@ -73,7 +73,7 @@ export default function JoinGroupOrderScreen({ user, onBack, onJoined }) {
             />
           ) : (
             <View style={styles.groupCard}>
-              <Text style={styles.groupLabel}>GROUP FOUND - {foundGroup.statusLabel}</Text>
+              <Text style={styles.groupLabel}>GROUP FOUND · {foundGroup.statusLabel}</Text>
               <Text style={styles.groupName}>{foundGroup.groupName}</Text>
               <Text style={styles.groupDetail}>Restaurant: {foundGroup.restaurantName}</Text>
               <Text style={styles.groupDetail}>Deadline: {foundGroup.deadline}</Text>

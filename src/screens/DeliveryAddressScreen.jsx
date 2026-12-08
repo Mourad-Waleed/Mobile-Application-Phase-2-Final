@@ -1,57 +1,58 @@
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import AppButton from '../components/AppButton';
+import FormMessage from '../components/FormMessage';
 import ScreenContainer from '../components/ScreenContainer';
 import ScreenHeader from '../components/ScreenHeader';
 import TextField from '../components/TextField';
-import AppButton from '../components/AppButton';
 import { colors, radius, spacing, typography } from '../theme/theme';
+import useDeliveryAddressViewModel from '../viewmodels/useDeliveryAddressViewModel';
 
-export default function DeliveryAddressScreen({ onBack, onConfirm }) {
-  const [form, setForm] = useState({ recipient: '', phone: '', street: '', building: '', apartment: '', instructions: '' });
-  const [errors, setErrors] = useState({});
-  const update = (key, value) => {
-    setForm((previous) => ({ ...previous, [key]: value }));
-    setErrors((previous) => ({ ...previous, [key]: '' }));
-  };
-  const submit = () => {
-    const next = {};
-    if (!form.recipient.trim()) next.recipient = 'Enter the recipient name.';
-    if (!/^[0-9+\s()-]{8,}$/.test(form.phone.trim())) next.phone = 'Enter a valid phone number (at least 8 digits).';
-    if (!form.street.trim()) next.street = 'Enter the street and area.';
-    if (!form.building.trim()) next.building = 'Enter the building number or name.';
-    setErrors(next);
-    if (Object.keys(next).length) return;
-    onConfirm?.(form);
-  };
+export default function DeliveryAddressScreen({ initialAddress, mode = 'checkout', onBack, onConfirm }) {
+  const { state, actions } = useDeliveryAddressViewModel({ initialAddress, onConfirm });
+  const field = (key) => ({
+    value: state.form[key],
+    onChangeText: (value) => actions.update(key, value),
+    error: state.errors[key],
+  });
+
   return (
-    <ScreenContainer>
-      <ScreenHeader title="Delivery address" onBack={onBack} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScreenContainer className="flex-1">
+      <ScreenHeader title={mode === 'saved' ? "Saved delivery address" : "Delivery address"} onBack={onBack} />
+      <ScrollView className="flex-1" contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.intro}>
-          <Text style={styles.title}>Where should we deliver?</Text>
-          <Text style={styles.subtitle}>Add the delivery details for your order.</Text>
+          <Text style={styles.title}>{mode === 'saved' ? "Your saved address" : "Where should we deliver?"}</Text>
+          <Text style={styles.subtitle}>Use an Egyptian mobile number so the delivery contact can reach you.</Text>
         </View>
         <View style={styles.formCard}>
-          <TextField label="Recipient name *" value={form.recipient} onChangeText={(v) => update('recipient', v)} error={errors.recipient} placeholder="e.g. Mourad Waleed" autoCapitalize="words" />
-          <TextField label="Phone number *" value={form.phone} onChangeText={(v) => update('phone', v)} error={errors.phone} placeholder="e.g. 010 1234 5678" keyboardType="phone-pad" />
-          <TextField label="Street and area *" value={form.street} onChangeText={(v) => update('street', v)} error={errors.street} placeholder="Street, district, city" />
+          <TextField label="Recipient name *" placeholder="Your name" autoCapitalize="words" {...field('recipient')} />
+          <TextField label="Egyptian mobile number *" placeholder="010 1234 5678" keyboardType="phone-pad" {...field('phone')} />
+          <TextField label="Street and area *" placeholder="Street, district, city" {...field('street')} />
           <View style={styles.row}>
-            <View style={styles.half}><TextField label="Building *" value={form.building} onChangeText={(v) => update('building', v)} error={errors.building} placeholder="Building no." /></View>
-            <View style={styles.half}><TextField label="Apartment" value={form.apartment} onChangeText={(v) => update('apartment', v)} placeholder="Floor / unit" /></View>
+            <View style={styles.half}><TextField label="Building *" placeholder="Building no." {...field('building')} /></View>
+            <View style={styles.half}><TextField label="Apartment" placeholder="Floor / unit" {...field('apartment')} /></View>
           </View>
-          <TextField label="Delivery instructions (optional)" value={form.instructions} onChangeText={(v) => update('instructions', v)} placeholder="Landmark, gate code, etc." multiline numberOfLines={3} textAlignVertical="top" />
+          <TextField label="Delivery instructions (optional)" placeholder="Landmark, gate code, etc." multiline numberOfLines={3} textAlignVertical="top" {...field('instructions')} />
+          {mode !== 'saved' ? (
+            <>
+              <AppButton title={state.saveAddress ? 'Saved address will be updated' : 'Save address for next time'} variant="secondary" onPress={() => actions.setSaveAddress(!state.saveAddress)} />
+              <Text style={styles.saveHint}>{state.saveAddress ? 'This address will be saved to your profile.' : 'This address will only be used for this order.'}</Text>
+            </>
+          ) : null}
         </View>
-        <AppButton title="Confirm address" onPress={submit} />
+        <FormMessage message={state.formError} />
+        <AppButton title={state.isSubmitting ? 'Saving...' : mode === 'saved' ? 'Save address' : 'Confirm address'} onPress={actions.submit} disabled={state.isSubmitting} />
       </ScrollView>
     </ScreenContainer>
   );
 }
+
 const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md },
   intro: { marginBottom: spacing.xs },
   title: { ...typography.title, color: colors.text },
   subtitle: { ...typography.body, color: colors.textMuted, lineHeight: 22, marginTop: spacing.xs },
-  formCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
+  formCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },
+  saveHint: { ...typography.label, color: colors.textMuted },
 });

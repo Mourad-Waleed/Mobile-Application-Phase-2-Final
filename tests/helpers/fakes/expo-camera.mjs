@@ -1,3 +1,4 @@
+
 export const camera = {
   permission: null,
   requests: 0,

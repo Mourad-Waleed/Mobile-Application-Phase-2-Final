@@ -1,3 +1,11 @@
+
+
+
+
+
+
+
+
 import {
   RULES,
   SCREEN_VIEWMODELS,
@@ -15,7 +23,7 @@ const rule = (id) => RULES.find((candidate) => candidate.id === id);
 describe('the real project follows the MVVM layering', () => {
   test.each(RULES.map((r) => [r.id, r]))('%s', (_id, r) => {
     const files = r.files();
-    expect(files.length).toBeGreaterThan(0);
+    expect(files.length).toBeGreaterThan(0); 
     expect(checkRule(r)).toEqual([]);
   });
 
@@ -30,6 +38,7 @@ describe('the real project follows the MVVM layering', () => {
     Object.entries(SCREEN_VIEWMODELS).forEach(([screen, viewModel]) => {
       const targets = listImports(readSource(screen)).map((i) => classify(screen, i.specifier).target);
       expect(targets).toContain(viewModel);
+      
       const others = targets.filter((t) => t && t.startsWith('src/viewmodels/') && t !== viewModel);
       expect(others).toEqual([]);
     });
@@ -54,6 +63,9 @@ describe('the real project follows the MVVM layering', () => {
     expect(exceptions).toEqual(['src/repositories/restaurantRepository.js -> src/constants/images']);
   });
 });
+
+
+
 
 describe('the checker catches violations (so a green result means something)', () => {
   const screen = 'src/screens/MenuScreen.jsx';

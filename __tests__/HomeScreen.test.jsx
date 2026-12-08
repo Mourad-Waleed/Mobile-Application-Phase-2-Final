@@ -1,3 +1,5 @@
+
+
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { providers } from '../src/data/mockData';
 import { resetDataSource, setDataSource } from '../src/repositories/restaurantRepository';
@@ -47,7 +49,7 @@ describe('content', () => {
     ['Cairo Koshary House', 'Nile Grill', 'Falafel Express', 'Burger Yard'].forEach((name) =>
       expect(screen.getByText(name)).toBeTruthy()
     );
-    expect(screen.queryByText('Sushi Garden')).toBeNull();
+    expect(screen.queryByText('Sushi Garden')).toBeNull(); 
     expect(screen.getByText('Browse All Restaurants')).toBeTruthy();
     expect(screen.getByText('Ordering with friends?')).toBeTruthy();
   });
@@ -69,14 +71,14 @@ describe('loading, errors and empty states', () => {
     setDataSource({ fetchProviders: () => gate.promise });
     await renderHome();
 
-    expect(screen.getByText('Loading cuisines...')).toBeTruthy();
-    expect(screen.getByText('Loading restaurants...')).toBeTruthy();
-    expect(screen.getByText('Hello, Nour')).toBeTruthy();
+    expect(screen.getByText('Loading cuisines…')).toBeTruthy();
+    expect(screen.getByText('Loading restaurants…')).toBeTruthy();
+    expect(screen.getByText('Hello, Nour')).toBeTruthy(); 
     expect(screen.getByText('Browse All Restaurants')).toBeTruthy();
 
     await act(async () => gate.resolve(providers));
-    expect(screen.queryByText('Loading cuisines...')).toBeNull();
-    expect(screen.queryByText('Loading restaurants...')).toBeNull();
+    expect(screen.queryByText('Loading cuisines…')).toBeNull();
+    expect(screen.queryByText('Loading restaurants…')).toBeNull();
     expect(screen.getByText('Nile Grill')).toBeTruthy();
   });
 
@@ -85,7 +87,7 @@ describe('loading, errors and empty states', () => {
     setDataSource({
       fetchProviders: async () => {
         calls += 1;
-        if (calls === 1) throw sourceError(ERROR_CODES.NETWORK);
+        if (calls === 1) throw sourceError(ERROR_CODES.NETWORK); 
         return providers;
       },
     });
@@ -93,12 +95,12 @@ describe('loading, errors and empty states', () => {
 
     expect(screen.getByText('Could not load cuisines')).toBeTruthy();
     expect(screen.getByText(/No internet connection/)).toBeTruthy();
-    expect(screen.getByText('Nile Grill')).toBeTruthy();
+    expect(screen.getByText('Nile Grill')).toBeTruthy(); 
     expect(screen.queryByText('Egyptian')).toBeNull();
 
     await fireEvent.press(screen.getByText('Try again'));
     await flush();
-    expect(calls).toBe(3);
+    expect(calls).toBe(3); 
     expect(screen.queryByText('Could not load cuisines')).toBeNull();
     expect(screen.getByText('Egyptian')).toBeTruthy();
   });

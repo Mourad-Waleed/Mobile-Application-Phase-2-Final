@@ -6,6 +6,7 @@ import FormMessage from './FormMessage';
 import ScreenContainer from './ScreenContainer';
 import ScreenHeader from './ScreenHeader';
 
+
 export default function QrScannerModal({
   visible,
   permissionStatus,

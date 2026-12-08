@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { getGroupAccessBlocker } from '../models/group';
-import { getGroupDetails } from '../repositories/groupRepository';
+import { fetchGroupByCode, getGroupDetails, subscribeToGroup } from '../repositories/groupRepository';
 import { validateInvitationCode } from '../utils/validation';
+
+
+
+
+
+
+
 
 export default function useLoadedGroup(
   groupCode,
@@ -9,17 +16,20 @@ export default function useLoadedGroup(
 ) {
   const [state, setState] = useState({ status: 'loading', group: null });
 
+  
   const requestRef = useRef(0);
   const isMountedRef = useRef(true);
 
   const fetchGroup = async () => {
-    if (validateInvitationCode(groupCode)) return null;
+    if (validateInvitationCode(groupCode)) return null; 
+    await fetchGroupByCode(groupCode, { refresh: true });
     return getGroupDetails(groupCode);
   };
 
   const toState = (group) =>
     group ? { status: 'ready', group } : { status: 'notFound', group: null };
 
+  
   const load = async () => {
     const requestId = ++requestRef.current;
     setState({ status: 'loading', group: null });
@@ -32,6 +42,8 @@ export default function useLoadedGroup(
     }
   };
 
+  
+  
   const refresh = async () => {
     const requestId = ++requestRef.current;
     try {
@@ -48,9 +60,13 @@ export default function useLoadedGroup(
   useEffect(() => {
     isMountedRef.current = true;
     load();
+    const stopRealtime = subscribeToGroup(groupCode, () => {
+      refresh().catch(() => {});
+    });
     return () => {
       isMountedRef.current = false;
       requestRef.current += 1;
+      stopRealtime();
     };
   }, [groupCode]);
 

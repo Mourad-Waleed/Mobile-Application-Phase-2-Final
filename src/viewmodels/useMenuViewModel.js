@@ -4,6 +4,17 @@ import { isItemOrderable } from '../models/MenuItem';
 import { isRestaurantOrderable } from '../models/Restaurant';
 import { fetchMenu } from '../repositories/restaurantRepository';
 
+
+
+
+
+
+
+
+
+
+
+
 export const ITEM_NOT_ORDERABLE_MESSAGE = 'This item cannot be ordered right now.';
 
 export default function useMenuViewModel({ providerId, navigation = {} } = {}) {
@@ -12,6 +23,7 @@ export default function useMenuViewModel({ providerId, navigation = {} } = {}) {
 
   const { data, error: latestError, reload, isFor } = useAsyncData(() => fetchMenu(providerId), [providerId]);
 
+  
   const current = isFor(providerId);
   const error = current ? latestError : null;
   const menu = current ? data : null;
@@ -21,12 +33,15 @@ export default function useMenuViewModel({ providerId, navigation = {} } = {}) {
 
   const status = error ? 'error' : menu ? 'ready' : 'loading';
 
+  
   const restaurantAvailable = isRestaurantOrderable(restaurant);
 
+  
   const selectedItem = items.find((item) => item.menuItemId === selectedItemId) ?? null;
 
   const findMenuItem = (item) => items.find((candidate) => candidate.menuItemId === item?.menuItemId);
 
+  
   const selectItem = useCallback(
     (item) => {
       const found = findMenuItem(item);
@@ -34,11 +49,14 @@ export default function useMenuViewModel({ providerId, navigation = {} } = {}) {
       setSelectedItemId(found.menuItemId);
       return true;
     },
+    
     [menu]
   );
 
   const closeItem = useCallback(() => setSelectedItemId(null), []);
 
+  
+  
   const addToCart = useCallback(
     (item) => {
       const target = findMenuItem(item ?? selectedItem);
@@ -49,6 +67,7 @@ export default function useMenuViewModel({ providerId, navigation = {} } = {}) {
       setSelectedItemId(null);
       return { ok: true };
     },
+    
     [menu, selectedItem, onAddToCart]
   );
 
@@ -59,8 +78,8 @@ export default function useMenuViewModel({ providerId, navigation = {} } = {}) {
 
   return {
     state: {
-      status,
-      error,
+      status, 
+      error, 
       restaurant,
       title: restaurant ? `${restaurant.name} menu` : 'Menu',
       sections,

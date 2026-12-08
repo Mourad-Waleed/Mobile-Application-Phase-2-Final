@@ -1,3 +1,10 @@
+
+
+
+
+
+
+
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { forwardRef, useImperativeHandle } from 'react';
 import { Pressable, View } from 'react-native';
@@ -18,6 +25,7 @@ function makeFakeMaps() {
   const FakeMarker = ({ title, onPress }) => <Pressable testID={`marker-${title}`} onPress={onPress} />;
   return { __esModule: true, default: FakeMapView, Marker: FakeMarker, PROVIDER_GOOGLE: 'google' };
 }
+
 
 function toGroups(list) {
   const { groups, withoutCoordinates } = groupByLocation(list);
@@ -62,7 +70,7 @@ describe('availability', () => {
     expect(screen.getByText('Map not available')).toBeTruthy();
     expect(screen.getByText(/still browse restaurants in List view/)).toBeTruthy();
     expect(screen.queryByTestId('fake-map')).toBeNull();
-    expect(screen.queryByText('Loading map...')).toBeNull();
+    expect(screen.queryByText('Loading map…')).toBeNull(); 
   });
 });
 
@@ -81,7 +89,7 @@ describe('markers and selection', () => {
     await act(async () => mapProps.onMapReady());
 
     expect(fitToCoordinates).toHaveBeenCalledTimes(1);
-    expect(fitToCoordinates.mock.calls[0][0]).toHaveLength(5);
+    expect(fitToCoordinates.mock.calls[0][0]).toHaveLength(5); 
   });
 
   test('pressing a marker reports its group key to the ViewModel', async () => {
@@ -187,12 +195,12 @@ describe('user location', () => {
 });
 
 describe('loading and API errors', () => {
-  test('shows "Loading map..." until the map tiles have loaded', async () => {
+  test('shows "Loading map…" until the map tiles have loaded', async () => {
     await renderMap();
-    expect(screen.getByText('Loading map...')).toBeTruthy();
+    expect(screen.getByText('Loading map…')).toBeTruthy();
 
     await act(async () => mapProps.onMapLoaded());
-    expect(screen.queryByText('Loading map...')).toBeNull();
+    expect(screen.queryByText('Loading map…')).toBeNull();
   });
 
   test('a loaded map is not turned into an error by the timeout', async () => {
@@ -212,12 +220,12 @@ describe('loading and API errors', () => {
     expect(screen.queryByTestId('fake-map')).toBeNull();
 
     await fireEvent.press(screen.getByText('Try again'));
-    expect(onClearSelection).toHaveBeenCalledTimes(1);
+    expect(onClearSelection).toHaveBeenCalledTimes(1); 
     expect(screen.getByTestId('fake-map')).toBeTruthy();
-    expect(screen.getByText('Loading map...')).toBeTruthy();
+    expect(screen.getByText('Loading map…')).toBeTruthy();
 
     await act(async () => mapProps.onMapLoaded());
-    expect(screen.queryByText('Loading map...')).toBeNull();
+    expect(screen.queryByText('Loading map…')).toBeNull();
     expect(screen.queryByText('The map could not be loaded')).toBeNull();
   });
 

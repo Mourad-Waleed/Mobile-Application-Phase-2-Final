@@ -19,6 +19,8 @@ export default function FoodDetailsModal({
   onClose,
   onAddToCart,
 }) {
+  
+  
   const itemOrderable = Boolean(item) && orderable;
 
   return (

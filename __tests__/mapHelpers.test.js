@@ -1,3 +1,5 @@
+
+
 import { providers } from '../src/data/mockData';
 import { getDistanceLabel, groupByLocation } from '../src/utils/geo';
 import { summarizeGeocodeResponse } from '../src/utils/geocoding';
@@ -7,7 +9,7 @@ describe('groupByLocation', () => {
     const { groups, withoutCoordinates } = groupByLocation(providers);
 
     expect(withoutCoordinates).toEqual([]);
-    expect(groups).toHaveLength(4);
+    expect(groups).toHaveLength(4); 
     const madinaty = groups.find((g) => g.providers.some((p) => p.providerId === 'p2'));
     expect(madinaty.providers.map((p) => p.providerId)).toEqual(['p2', 'p5']);
     expect(madinaty.coordinate).toEqual({ latitude: 30.1, longitude: 31.64 });
@@ -40,7 +42,7 @@ describe('getDistanceLabel', () => {
 });
 
 describe('summarizeGeocodeResponse (geocoding investigation tool)', () => {
-  const provider = providers[0];
+  const provider = providers[0]; 
   const okResponse = (type, partial = false) => ({
     status: 'OK',
     results: [

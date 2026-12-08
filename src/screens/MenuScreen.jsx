@@ -14,6 +14,8 @@ import { icons } from '../constants/images';
 import useMenuViewModel from '../viewmodels/useMenuViewModel';
 import { colors, spacing, typography } from '../theme/theme';
 
+
+
 export default function MenuScreen({
   providerId,
   onBack,
@@ -34,7 +36,7 @@ export default function MenuScreen({
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1">
       <ScreenHeader
         title={state.title}
         onBack={actions.goBack}
@@ -56,7 +58,7 @@ export default function MenuScreen({
         />
       )}
 
-      {state.status === 'loading' && <LoadingState message="Loading menu..." />}
+      {state.status === 'loading' && <LoadingState message="Loading menu…" />}
 
       {state.showUnavailableBanner && (
         <View style={styles.banner}>

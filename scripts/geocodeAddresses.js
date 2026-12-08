@@ -1,5 +1,15 @@
 #!/usr/bin/env node
 
+
+
+
+
+
+
+
+
+
+
 const fs = require('fs');
 const path = require('path');
 
@@ -29,7 +39,7 @@ async function main() {
 
     let response = null;
     try {
-      response = await (await fetch(url)).json();
+      response = await (await fetch(url)).json(); 
     } catch (error) {
       console.error(`Request failed for ${provider.providerId}: ${error.message}`);
     }

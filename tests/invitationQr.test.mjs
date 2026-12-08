@@ -1,3 +1,5 @@
+
+
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import './helpers/setup.mjs';
@@ -16,6 +18,7 @@ beforeEach((t) => {
   t.mock.method(console, 'error', () => {});
 });
 
+
 function sampleCodes() {
   const codes = ['ABC234', 'AAAAAA', '999999', 'ZZZZZZ', '222222', 'HJKLMN'];
   let seed = 7;
@@ -26,6 +29,8 @@ function sampleCodes() {
   while (codes.length < 40) codes.push(generateCode(() => false, random));
   return codes;
 }
+
+
 
 function render({ size, rows }, moduleSize = 6, quiet = 4) {
   const width = (size + quiet * 2) * moduleSize;
@@ -51,6 +56,8 @@ function render({ size, rows }, moduleSize = 6, quiet = 4) {
   return { data, width };
 }
 
+
+
 test('the QR payload is a join link that the existing parser accepts', () => {
   assert.equal(INVITATION_LINK_PREFIX, 'akeela://join/');
   assert.equal(buildInvitationQrPayload('ABC234'), 'akeela://join/ABC234');
@@ -72,6 +79,8 @@ test('every character a code can use survives the round trip', () => {
     assert.deepEqual(parseInvitationQr(buildInvitationQrPayload(code)), { code });
   }
 });
+
+
 
 test('the shared text always contains the invitation code', () => {
   const message = buildInvitationShareMessage({
@@ -99,6 +108,8 @@ test('nothing is shared for an invalid code', () => {
   }
 });
 
+
+
 test('the QR matrix is square, made of complete runs, and has finder patterns', () => {
   const qr = buildQrRuns(buildInvitationQrPayload('ABC234'));
   assert.ok(qr);
@@ -111,6 +122,7 @@ test('the QR matrix is square, made of complete runs, and has finder patterns', 
       if (index > 0) assert.notEqual(run.dark, runs[index - 1].dark, 'adjacent runs differ');
     });
   }
+  
   const top = qr.rows[0];
   assert.deepEqual(top[0], { dark: true, length: 7 });
   assert.deepEqual(top.at(-1), { dark: true, length: 7 });

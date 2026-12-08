@@ -13,6 +13,8 @@ import { cuisineImages, icons } from '../constants/images';
 import { colors, spacing, typography } from '../theme/theme';
 import useHomeViewModel from '../viewmodels/useHomeViewModel';
 
+
+
 export default function HomeScreen({
   user,
   cartCount,
@@ -24,6 +26,7 @@ export default function HomeScreen({
   onCartPress,
   onNotificationsPress,
   onProfilePress,
+  onMyGroupsPress,
 }) {
   const { state, actions } = useHomeViewModel({
     displayName: user?.displayName,
@@ -36,13 +39,14 @@ export default function HomeScreen({
       onCartPress,
       onNotificationsPress,
       onProfilePress,
+      onMyGroupsPress,
     },
   });
 
   const renderCuisines = () => {
     const { status, items, error, canRetry, isEmpty } = state.cuisines;
 
-    if (status === 'loading') return <LoadingState message="Loading cuisines..." />;
+    if (status === 'loading') return <LoadingState message="Loading cuisines…" />;
     if (status === 'error') {
       return (
         <ErrorState
@@ -83,7 +87,7 @@ export default function HomeScreen({
   const renderFeatured = () => {
     const { status, items, error, canRetry, isEmpty } = state.featured;
 
-    if (status === 'loading') return <LoadingState message="Loading restaurants..." />;
+    if (status === 'loading') return <LoadingState message="Loading restaurants…" />;
     if (status === 'error') {
       return (
         <ErrorState
@@ -120,7 +124,7 @@ export default function HomeScreen({
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1">
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.padded}>
           <View style={styles.topRow}>
@@ -159,6 +163,7 @@ export default function HomeScreen({
           <View style={styles.groupLink}>
             <Text style={styles.groupText}>Ordering with friends?</Text>
             <AppButton title="Start or Join a Group" variant="text" onPress={actions.openGroupOrder} />
+            <AppButton title="My Groups" variant="text" onPress={actions.openMyGroups} />
           </View>
         </View>
       </ScrollView>

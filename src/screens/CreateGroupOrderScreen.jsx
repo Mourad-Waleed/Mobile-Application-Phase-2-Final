@@ -23,7 +23,7 @@ export default function CreateGroupOrderScreen({ providerId, user, onBack, onCre
   } = useCreateGroupOrderViewModel({ providerId, user, onCreated });
 
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1">
       <ScreenHeader title="Create Group Order" onBack={onBack} />
 
       <KeyboardAvoidingView

@@ -1,3 +1,5 @@
+
+
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { providers } from '../src/data/mockData';
@@ -13,7 +15,7 @@ jest.mock('../src/services/locationService', () => ({
 
 const SEARCH = 'Search restaurants or cuisines';
 const NAMES = providers.map((p) => p.name);
-const NEAR_LOTUS = { latitude: 30.01, longitude: 31.43, accuracy: 10 };
+const NEAR_LOTUS = { latitude: 30.01, longitude: 31.43, accuracy: 10 }; 
 const NEAR_MADINATY = { latitude: 30.1, longitude: 31.64, accuracy: 10 };
 
 async function flush() {
@@ -28,7 +30,7 @@ async function typeSearch(text) {
   await fireEvent.changeText(screen.getByPlaceholderText(SEARCH), text);
 }
 async function tapNearest() {
-  await fireEvent.press(screen.getByText(/Nearest to you|Locating.../));
+  await fireEvent.press(screen.getByText(/Nearest to you|Locating…/));
   await flush();
 }
 function shownNames() {
@@ -64,12 +66,13 @@ test('location is never requested automatically', async () => {
 test('tapping "Nearest to you" gets the location and sorts by distance with labels', async () => {
   getCurrentCoordinates.mockResolvedValue(ok(NEAR_MADINATY));
   await renderScreen();
-  expect(shownNames()[0]).toBe('Cairo Koshary House');
+  expect(shownNames()[0]).toBe('Cairo Koshary House'); 
 
   await tapNearest();
 
   expect(getCurrentCoordinates).toHaveBeenCalledTimes(1);
   const names = shownNames();
+  
   expect(names.slice(0, 2)).toEqual(['Nile Grill', 'Burger Yard']);
   expect(names.slice(2, 4)).toEqual(['Falafel Express', 'Green Bowl']);
   expect(names[names.length - 1]).toBe('Pasta Corner');
@@ -81,14 +84,14 @@ test('sorting works together with search and cuisine filters', async () => {
   getCurrentCoordinates.mockResolvedValue(ok(NEAR_LOTUS));
   await renderScreen();
 
-  await typeSearch('an');
+  await typeSearch('an'); 
   await advance(300);
   expect(shownNames()).toEqual(['Cairo Koshary House', 'Sushi Garden', 'Pasta Corner']);
 
   await tapNearest();
   expect(shownNames()).toEqual(['Pasta Corner', 'Cairo Koshary House', 'Sushi Garden']);
 
-  await fireEvent.press(screen.getByText('Italian'));
+  await fireEvent.press(screen.getByText('Italian')); 
   await flush();
   expect(shownNames()).toEqual(['Pasta Corner']);
   expect(screen.getByText('1 restaurant')).toBeTruthy();
@@ -99,10 +102,10 @@ test('restaurants without usable coordinates go last and show "Distance unavaila
   getCurrentCoordinates.mockResolvedValue(ok(NEAR_MADINATY));
   const data = providers.map((p) => {
     if (p.providerId === 'p2') {
-      const { latitude, longitude, ...rest } = p;
+      const { latitude, longitude, ...rest } = p; 
       return rest;
     }
-    if (p.providerId === 'p5') return { ...p, latitude: NaN };
+    if (p.providerId === 'p5') return { ...p, latitude: NaN }; 
     return p;
   });
   await renderScreen(data);
@@ -112,7 +115,7 @@ test('restaurants without usable coordinates go last and show "Distance unavaila
   const names = shownNames();
   expect(names.slice(-2)).toEqual(['Nile Grill', 'Burger Yard']);
   expect(screen.getAllByText(/Distance unavailable/).length).toBe(2);
-  expect(names).toHaveLength(7);
+  expect(names).toHaveLength(7); 
 });
 
 test('tapping again turns sorting off and restores the default order', async () => {
@@ -133,12 +136,12 @@ test('shows a loading state while locating and ignores double taps', async () =>
   await renderScreen();
 
   await fireEvent.press(screen.getByText('Nearest to you'));
-  expect(screen.getByText('Locating...')).toBeTruthy();
-  await fireEvent.press(screen.getByText('Locating...'));
+  expect(screen.getByText('Locating…')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Locating…'));
   expect(getCurrentCoordinates).toHaveBeenCalledTimes(1);
 
   await act(async () => release(ok(NEAR_MADINATY)));
-  expect(screen.queryByText('Locating...')).toBeNull();
+  expect(screen.queryByText('Locating…')).toBeNull();
   expect(shownNames()[0]).toBe('Nile Grill');
 });
 
@@ -152,7 +155,7 @@ describe('location failures keep the list usable and show helpful messages', () 
     await tapNearest();
     expect(screen.getByText(/Location permission was denied/)).toBeTruthy();
     expect(screen.queryByText(/Sorted by distance/)).toBeNull();
-    expect(shownNames()[0]).toBe('Cairo Koshary House');
+    expect(shownNames()[0]).toBe('Cairo Koshary House'); 
 
     await fireEvent.press(screen.getByText('Try again'));
     await flush();
@@ -201,7 +204,7 @@ test('distances are not recalculated when results and location are unchanged', a
   const callsAfterSort = spy.mock.calls.length;
   expect(callsAfterSort).toBeGreaterThan(0);
 
-  await typeSearch('   ');
+  await typeSearch('   '); 
   await advance(300);
   expect(spy.mock.calls.length).toBe(callsAfterSort);
 });

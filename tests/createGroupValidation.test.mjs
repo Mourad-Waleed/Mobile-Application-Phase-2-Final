@@ -1,11 +1,16 @@
+
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './helpers/setup.mjs';
+
+
 
 const { formatDeadline, parseDeadline } = await import('../src/utils/deadline.js');
 const { validateCreateGroupForm, validateDeadline, validateGroupName } = await import(
   '../src/utils/validation.js'
 );
+
 
 const NOW = new Date(2026, 11, 1, 12, 0, 0);
 
@@ -41,7 +46,8 @@ test('deadline: required and must be in the future', () => {
   assert.match(validateDeadline('Today at 11:00 AM', NOW), /must be in the future/);
   assert.match(validateDeadline('Today at 12:00 PM', NOW), /must be in the future/);
   assert.equal(validateDeadline('Today at 12:01 PM', NOW), null);
-  assert.equal(validateDeadline('2026-12-05 18:30', NOW), null);
+  assert.equal(validateDeadline('2026-12-02 11:30', NOW), null);
+  assert.match(validateDeadline('2026-12-02 12:01', NOW), /within the next 24 hours/);
 });
 
 test('form validation: field-specific errors, none when valid', () => {
@@ -49,7 +55,7 @@ test('form validation: field-specific errors, none when valid', () => {
   assert.deepEqual(Object.keys(bad).sort(), ['deadline', 'deliveryNotes', 'groupName']);
 
   const good = validateCreateGroupForm(
-    { groupName: 'Friday Lunch', deadline: 'Tomorrow at 2:00 PM', deliveryNotes: '' },
+    { groupName: 'Friday Lunch', deadline: 'Tomorrow at 11:00 AM', deliveryNotes: '' },
     NOW,
   );
   assert.deepEqual(good, {});

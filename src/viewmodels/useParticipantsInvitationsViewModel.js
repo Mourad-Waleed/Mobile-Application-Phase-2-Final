@@ -7,6 +7,7 @@ import {
 import useLoadedGroup from '../hooks/useLoadedGroup';
 import useShareInvitation from '../hooks/useShareInvitation';
 
+
 function presentGroup(group, userId) {
   const participants = (group.participants ?? []).map((participant, index) => {
     const name = String(participant?.name ?? '').trim() || 'Unknown participant';
@@ -18,6 +19,7 @@ function presentGroup(group, userId) {
     };
   });
 
+  
   const joinBlocker = getJoinBlocker(group, null);
 
   return {
@@ -33,6 +35,9 @@ function presentGroup(group, userId) {
     isOrganizer: Boolean(userId) && userId === group.organizerId,
   };
 }
+
+
+
 
 export default function useParticipantsInvitationsViewModel({ groupCode, user }) {
   const { status, group, blockedMessage, load } = useLoadedGroup(groupCode, {

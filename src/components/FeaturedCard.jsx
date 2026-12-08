@@ -14,7 +14,7 @@ export default function FeaturedCard({ provider, onPress }) {
         {name}
       </Text>
       <Text style={styles.meta} numberOfLines={1}>
-        {cuisine} - {deliveryTime}
+        {cuisine} · {deliveryTime}
       </Text>
       <View style={styles.badgeRow}>
         <StatusBadge isAvailable={isAvailable} />

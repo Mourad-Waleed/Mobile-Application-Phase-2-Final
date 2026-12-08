@@ -3,7 +3,7 @@ import AppButton from '../components/AppButton';
 import ScreenContainer from '../components/ScreenContainer';
 import ScreenHeader from '../components/ScreenHeader';
 import { icons } from '../constants/images';
-import { groupMembers } from '../data/mockData';
+import useShoppingCartViewModel from '../viewmodels/useShoppingCartViewModel';
 import { colors, radius, spacing, typography } from '../theme/theme';
 import { formatPrice } from '../utils/format';
 
@@ -23,7 +23,7 @@ function ItemRow({ item, onDecrease, onIncrease, onRemove, editable = true }) {
       {editable ? (
         <View style={styles.controls}>
           <TouchableOpacity style={styles.quantityButton} onPress={onDecrease}>
-            <Text style={styles.quantityButtonText}>-</Text>
+            <Text style={styles.quantityButtonText}>−</Text>
           </TouchableOpacity>
           <Text style={styles.quantity}>{item.quantity}</Text>
           <TouchableOpacity style={styles.quantityButton} onPress={onIncrease}>
@@ -34,7 +34,7 @@ function ItemRow({ item, onDecrease, onIncrease, onRemove, editable = true }) {
           </TouchableOpacity>
         </View>
       ) : (
-        <Text style={styles.fixedQuantity}>x {item.quantity}</Text>
+        <Text style={styles.fixedQuantity}>× {item.quantity}</Text>
       )}
     </View>
   );
@@ -50,15 +50,15 @@ export default function ShoppingCartScreen({
   onBrowseMenu,
   userName = 'You',
   restaurantName = 'Your restaurant',
+  groupParticipants = [],
 }) {
-  const ownTotal = sumItems(cartItems);
-  const membersTotal = isGroupOrder
-    ? groupMembers.reduce((sum, member) => sum + sumItems(member.items), 0)
-    : 0;
-  const hasItems = cartItems.length > 0 || isGroupOrder;
+  const { state } = useShoppingCartViewModel({ cartItems, groupParticipants, userName, isGroupOrder });
+  const ownTotal = state.ownTotal;
+  const membersTotal = state.othersTotal;
+  const hasItems = state.hasItems;
 
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1">
       <ScreenHeader title="Shopping cart" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.intro}>
@@ -66,7 +66,7 @@ export default function ShoppingCartScreen({
           <Text style={styles.title}>{restaurantName}</Text>
           <Text style={styles.subtitle}>
             {isGroupOrder
-              ? "Everyone's selections, organized by participant."
+              ? 'Your selections and the saved selections from other group members.'
               : 'Review your selected food before continuing.'}
           </Text>
         </View>
@@ -88,7 +88,7 @@ export default function ShoppingCartScreen({
                 <View style={styles.participantCopy}>
                   <Text style={styles.participantName}>{userName} (you)</Text>
                   <Text style={styles.muted}>
-                    {cartItems.length} item type{cartItems.length === 1 ? '' : 's'}
+                    {state.participantLabel}
                   </Text>
                 </View>
                 <Text style={styles.subtotal}>{formatPrice(ownTotal)}</Text>
@@ -105,29 +105,26 @@ export default function ShoppingCartScreen({
                   />
                 ))
               ) : (
-                <Text style={styles.emptyOwn}>You haven't added any items yet.</Text>
+                <Text style={styles.emptyOwn}>You haven’t added any items yet.</Text>
               )}
             </View>
 
-            {isGroupOrder &&
-              groupMembers.map((member) => (
-                <View key={member.name} style={styles.sectionCard}>
-                  <View style={styles.participantHeading}>
-                    <View style={[styles.avatar, styles.memberAvatar]}>
-                      <Text style={styles.avatarText}>{member.name.slice(0, 1)}</Text>
-                    </View>
-                    <View style={styles.participantCopy}>
-                      <Text style={styles.participantName}>{member.name}</Text>
-                      <Text style={styles.muted}>Participant</Text>
-                    </View>
-                    <Text style={styles.subtotal}>{formatPrice(sumItems(member.items))}</Text>
+            {isGroupOrder && groupParticipants.map((member) => (
+              <View key={member.userId} style={styles.sectionCard}>
+                <View style={styles.participantHeading}>
+                  <View style={[styles.avatar, styles.memberAvatar]}>
+                    <Text style={styles.avatarText}>{member.name.slice(0, 1).toUpperCase()}</Text>
                   </View>
-
-                  {member.items.map((item) => (
-                    <ItemRow key={item.name} item={item} editable={false} />
-                  ))}
+                  <View style={styles.participantCopy}>
+                    <Text style={styles.participantName}>{member.name}</Text>
+                    <Text style={styles.muted}>Participant</Text>
+                  </View>
+                  <Text style={styles.subtotal}>{formatPrice(sumItems(member.items))}</Text>
                 </View>
-              ))}
+                {member.items.map((item) => <ItemRow key={item.cartItemId} item={item} editable={false} />)}
+                {member.items.length === 0 ? <Text style={styles.emptyOwn}>No items added yet.</Text> : null}
+              </View>
+            ))}
 
             <View style={styles.totalCard}>
               <View style={styles.totalRow}>

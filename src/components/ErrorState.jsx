@@ -2,6 +2,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing, typography } from '../theme/theme';
 import AppButton from './AppButton';
 
+
+
 export default function ErrorState({
   title = 'Something went wrong',
   message,

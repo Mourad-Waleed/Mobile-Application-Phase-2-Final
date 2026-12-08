@@ -21,6 +21,8 @@ function InfoRow({ label, value }) {
   );
 }
 
+
+
 export default function RestaurantDetailsScreen({ providerId, onBack, onViewMenu }) {
   const { state, actions } = useRestaurantDetailsViewModel({
     providerId,
@@ -30,7 +32,7 @@ export default function RestaurantDetailsScreen({ providerId, onBack, onViewMenu
 
   if (state.status !== 'ready') {
     return (
-      <ScreenContainer>
+      <ScreenContainer className="flex-1">
         <ScreenHeader title="Restaurant" onBack={actions.goBack} />
         {state.status === 'error' ? (
           <RestaurantLoadError
@@ -39,14 +41,14 @@ export default function RestaurantDetailsScreen({ providerId, onBack, onViewMenu
             failureTitle="Could not load this restaurant"
           />
         ) : (
-          <LoadingState message="Loading restaurant..." />
+          <LoadingState message="Loading restaurant…" />
         )}
       </ScreenContainer>
     );
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1">
       <ScreenHeader title="Restaurant" onBack={actions.goBack} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>

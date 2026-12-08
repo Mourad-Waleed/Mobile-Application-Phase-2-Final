@@ -7,13 +7,23 @@ import { openAppSettings } from '../services/deviceSettings';
 import { hasLocationPermission } from '../services/locationService';
 import { isGoogleMapsConfigured, loadMapsModule } from '../services/mapsConfig';
 import { ERROR_CODES, isRetryable } from '../utils/errors';
-import { diag, round2 } from '../utils/diag';
 import { getDistanceLabel, groupByLocation, withDistances } from '../utils/geo';
 import {
   MAX_SEARCH_LENGTH,
   normalizeSearchQuery,
   validateSearchQuery,
 } from '../utils/validation';
+
+
+
+
+
+
+
+
+
+
+
 
 const SEARCH_DEBOUNCE_MS = 300;
 const EMPTY_MAP = { groups: [], withoutCoordinates: [] };
@@ -24,6 +34,8 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
   const [query, setQuery] = useState('');
   const [cuisine, setCuisine] = useState(initialCuisine);
 
+  
+  
   const queryError = validateSearchQuery(query);
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
   const lastValidQuery = useRef('');
@@ -32,27 +44,33 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
   }
   const activeQuery = lastValidQuery.current;
 
+  
   const { data: cuisineData } = useAsyncData(() => fetchCuisines(), []);
   const cuisines = cuisineData ?? [];
 
+  
+  
   const { data: results, error: latestError, loading, reload, isFor } = useAsyncData(
     () => fetchRestaurants({ query: activeQuery, cuisine }),
     [activeQuery, cuisine]
   );
 
+  
+  
   const resultIsCurrent = isFor(activeQuery, cuisine);
   const error = resultIsCurrent ? latestError : null;
 
+  
   const { location, locating, error: locationError, locate, clearError } = useUserLocation();
   const [nearest, setNearest] = useState(false);
 
+  
   const displayed = useMemo(
     () => (results && nearest && location ? withDistances(results, location) : results),
     [results, nearest, location]
   );
 
   const handleNearestPress = async () => {
-    diag('2 handleNearestPress entered', { locating, nearest });
     if (locating) return;
     if (nearest) {
       setNearest(false);
@@ -60,28 +78,17 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
       return;
     }
     const located = await locate();
-    diag('3 locate() resolved in screen', { located });
     if (located) {
       setNearest(true);
     }
   };
 
-  useEffect(() => {
-    diag('R state', {
-      nearest,
-      locating,
-      hasLocation: Boolean(location),
-      user: location && { lat: round2(location.latitude), lng: round2(location.longitude) },
-      locationError: locationError?.code ?? null,
-      results: results?.length ?? null,
-      firstThree: displayed?.slice(0, 3).map((p) => [p.providerId, p.distanceKm === undefined ? 'no-distanceKm' : round2(p.distanceKm)]),
-    });
-  }, [nearest, locating, location, locationError, results, displayed]);
-
+  
   const [view, setView] = useState('list');
   const [selectedGroupKey, setSelectedGroupKey] = useState(null);
   const [permissionGranted, setPermissionGranted] = useState(false);
 
+  
   useEffect(() => {
     if (view !== 'map') return undefined;
     let active = true;
@@ -94,6 +101,8 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
     };
   }, [view, location]);
 
+  
+  
   const mapsModule = loadMapsModule();
   const mapAvailable = isGoogleMapsConfigured() && Boolean(mapsModule);
 
@@ -107,6 +116,7 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
         key: group.key,
         coordinate: group.coordinate,
         title: group.providers.map((restaurant) => restaurant.name).join(', '),
+        
         isApproximate: group.providers.some((restaurant) => restaurant.locationSource === 'demo-district'),
         restaurants: group.providers.map((restaurant) => ({
           restaurant,
@@ -117,6 +127,8 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
   );
   const selectedGroup = mapGroups.find((group) => group.key === selectedGroupKey) ?? null;
 
+  
+  
   useEffect(() => {
     if (selectedGroupKey !== null && !selectedGroup) setSelectedGroupKey(null);
   }, [selectedGroupKey, selectedGroup]);
@@ -141,6 +153,7 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
 
   return {
     state: {
+      
       query,
       queryError,
       maxQueryLength: MAX_SEARCH_LENGTH,
@@ -148,7 +161,8 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
       cuisines,
       hasFilters: query.trim().length > 0 || cuisine !== null,
 
-      status,
+      
+      status, 
       error,
       canRetry: Boolean(error) && isRetryable(error),
       count,
@@ -158,11 +172,13 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
         distanceLabel: getDistanceLabel(restaurant),
       })),
 
+      
       nearest,
       locating,
       locationError,
-      locationAction,
+      locationAction, 
 
+      
       viewMode: view,
       showMap: view === 'map' && count > 0,
       map: {
@@ -182,7 +198,6 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
       clearFilters,
       retry: reload,
       toggleNearest: () => {
-        diag('1 chip onPress FIRED');
         handleNearestPress();
       },
       retryLocation: () => {
@@ -192,6 +207,7 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
         try {
           Promise.resolve(openAppSettings()).catch(() => {});
         } catch {
+          
         }
       },
       setViewMode,

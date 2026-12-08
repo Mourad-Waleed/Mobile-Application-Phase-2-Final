@@ -1,3 +1,6 @@
+
+
+
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import './helpers/setup.mjs';
@@ -14,7 +17,7 @@ const { default: useParticipants } = await import(
 
 const organizer = { userId: 'u1', displayName: 'Organizer' };
 const guest = { userId: 'u2', displayName: 'Guest' };
-const noName = { userId: 'u1' };
+const noName = { userId: 'u1' }; 
 const HOUR = 60 * 60 * 1000;
 
 const makeGroup = () =>
@@ -35,6 +38,8 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 beforeEach((t) => {
   t.mock.method(console, 'error', () => {});
 });
+
+
 
 function joinSetup(user = guest) {
   const joined = [];
@@ -73,7 +78,7 @@ test('join: the group fills up between lookup and join', async () => {
   fillTo(group, MAX_PARTICIPANTS - 1);
   const { hook, joined } = joinSetup();
   await find(hook, group.code);
-  repository.joinGroup(group.code, person(50));
+  repository.joinGroup(group.code, person(50)); 
   await hook.view.confirmJoin();
   assert.match(hook.view.foundGroup.blockedMessage, /full/);
   assert.deepEqual(joined, []);
@@ -100,6 +105,8 @@ test('join: an unexpected repository failure shows the generic message', async (
   assert.doesNotMatch(hook.view.formError, /TypeError|read only|frozen/i);
   assert.deepEqual(joined, []);
 });
+
+
 
 async function detailsSetup(code, user = organizer) {
   const hook = renderHook(() =>
@@ -139,12 +146,14 @@ test('details: the loaded group is a snapshot, so storage changes do not leak in
   const hook = await detailsSetup(group.code);
   assert.equal(hook.view.group.participantCount, 1);
 
-  repository.joinGroup(group.code, guest);
+  repository.joinGroup(group.code, guest); 
   assert.equal(hook.view.group.participantCount, 1, 'unchanged until the screen reloads');
 
   await hook.view.retry();
   assert.equal(hook.view.group.participantCount, 2);
 });
+
+
 
 test('participants: a full group explains that nobody new can join', async () => {
   const group = makeGroup();
@@ -154,6 +163,8 @@ test('participants: a full group explains that nobody new can join', async () =>
   assert.equal(hook.view.group.participantCount, MAX_PARTICIPANTS);
   assert.match(hook.view.group.invitationNote, /full/);
 });
+
+
 
 function createSetup(user = organizer) {
   const created = [];

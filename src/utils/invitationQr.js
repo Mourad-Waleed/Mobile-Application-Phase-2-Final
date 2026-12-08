@@ -1,10 +1,15 @@
 import { normalizeCode } from '../models/group.js';
 import { validateInvitationCode } from './validation.js';
 
+
+
+
+
 const LINK_PATTERN = /^akeela:\/\/join(?:\/|\/?\?code=)([^/?&#]+)\/?$/i;
 
 export const INVALID_QR_ERROR =
   "This QR code isn't an Akeela group invitation. Try another code.";
+
 
 export function parseInvitationQr(data) {
   if (typeof data !== 'string') return { error: INVALID_QR_ERROR };
@@ -19,11 +24,16 @@ export function parseInvitationQr(data) {
 
 export const INVITATION_LINK_PREFIX = 'akeela://join/';
 
+
+
 export function buildInvitationQrPayload(code) {
   const normalized = normalizeCode(code);
   if (validateInvitationCode(normalized)) return null;
   return `${INVITATION_LINK_PREFIX}${normalized}`;
 }
+
+
+
 
 export function buildInvitationShareMessage({ groupName, restaurantName, code }) {
   const normalized = normalizeCode(code);

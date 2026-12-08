@@ -23,7 +23,7 @@ export default function ParticipantsInvitationsScreen({ groupCode, user, onBack 
 
   if (status === 'loading') {
     return (
-      <ScreenContainer>
+      <ScreenContainer className="flex-1">
         <ScreenHeader title="Participants" onBack={onBack} />
         <View style={styles.loading}>
           <ActivityIndicator color={colors.primary} accessibilityLabel="Loading participants" />
@@ -34,7 +34,7 @@ export default function ParticipantsInvitationsScreen({ groupCode, user, onBack 
 
   if (status === 'error') {
     return (
-      <ScreenContainer>
+      <ScreenContainer className="flex-1">
         <ScreenHeader title="Participants" onBack={onBack} />
         <EmptyState
           title="Could not load participants"
@@ -48,7 +48,7 @@ export default function ParticipantsInvitationsScreen({ groupCode, user, onBack 
 
   if (status === 'forbidden') {
     return (
-      <ScreenContainer>
+      <ScreenContainer className="flex-1">
         <ScreenHeader title="Participants" onBack={onBack} />
         <EmptyState title="Participants unavailable" message={blockedMessage} />
       </ScreenContainer>
@@ -57,7 +57,7 @@ export default function ParticipantsInvitationsScreen({ groupCode, user, onBack 
 
   if (!group) {
     return (
-      <ScreenContainer>
+      <ScreenContainer className="flex-1">
         <ScreenHeader title="Participants" onBack={onBack} />
         <EmptyState title="Group not found" message="Group information could not be found." />
       </ScreenContainer>
@@ -65,7 +65,7 @@ export default function ParticipantsInvitationsScreen({ groupCode, user, onBack 
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1">
       <ScreenHeader title="Participants & Invitations" onBack={onBack} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>

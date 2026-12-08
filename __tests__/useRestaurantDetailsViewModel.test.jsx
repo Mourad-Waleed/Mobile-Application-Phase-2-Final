@@ -1,3 +1,4 @@
+
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { menuItems, providers } from '../src/data/mockData';
 import { createMockDataSource } from '../src/data/mockDataSource';
@@ -18,6 +19,9 @@ function source(overrides = {}) {
   setDataSource(s);
   return s;
 }
+
+
+
 
 async function setup(...args) {
   const providerId = args.length ? args[0] : 'p1';
@@ -52,8 +56,8 @@ describe('loading and success', () => {
     expect(first.state.status).toBe('loading');
     expect(first.state.restaurant).toBeNull();
     expect(first.state.infoRows).toEqual([]);
-    expect(first.state.isReadOnly).toBe(true);
-    expect(first.actions.viewMenu()).toBe(false);
+    expect(first.state.isReadOnly).toBe(true); 
+    expect(first.actions.viewMenu()).toBe(false); 
     expect(onViewMenu).not.toHaveBeenCalled();
 
     await waitFor(() => expect(view.result.current.state.status).toBe('ready'));
@@ -61,8 +65,8 @@ describe('loading and success', () => {
     expect(state.restaurant).toMatchObject({ providerId: 'p2', name: 'Nile Grill', cuisine: 'Grill' });
     expect(state.infoRows).toEqual([
       { label: 'Address', value: 'Services Area, B10, Madinaty' },
-      { label: 'Opening hours', value: '12:00 PM - 12:00 AM' },
-      { label: 'Delivery time', value: '35-45 min' },
+      { label: 'Opening hours', value: '12:00 PM – 12:00 AM' },
+      { label: 'Delivery time', value: '35–45 min' },
       { label: 'Menu', value: '6 of 7 items available' },
     ]);
     expect(state.isReadOnly).toBe(false);
@@ -108,7 +112,7 @@ describe('menu summary', () => {
 describe('unavailable restaurants are read-only', () => {
   test('shows the notice, read-only label and read-only menu row, but is still viewable', async () => {
     const onViewMenu = jest.fn();
-    const { result } = await setup('p4', { onViewMenu });
+    const { result } = await setup('p4', { onViewMenu }); 
 
     expect(result.current.state.status).toBe('ready');
     expect(result.current.state.isReadOnly).toBe(true);
@@ -144,7 +148,7 @@ describe('invalid and unknown restaurants', () => {
   });
 
   test('a corrupt restaurant record is reported as bad data, not shown', async () => {
-    source({ fetchProviderById: jest.fn(async () => ({ providerId: 'p1' })) });
+    source({ fetchProviderById: jest.fn(async () => ({ providerId: 'p1' })) }); 
     const { result } = await setup('p1');
 
     expect(result.current.state.status).toBe('error');
@@ -250,15 +254,15 @@ describe('stale data protection when the restaurant id changes', () => {
     await view.rerender({ providerId: 'p2', navigation: {} });
     await waitFor(() => expect(gates.p2).toBeDefined());
 
-    await act(async () => gates.p2());
+    await act(async () => gates.p2()); 
     await waitFor(() => expect(view.result.current.state.restaurant?.providerId).toBe('p2'));
-    await act(async () => gates.p1());
+    await act(async () => gates.p1()); 
     expect(view.result.current.state.restaurant.providerId).toBe('p2');
     renders.forEach((r) => expect(r.restaurantId === null || r.restaurantId === r.providerId).toBe(true));
   });
 
   test('an error for the old id is not shown for the new id (not even for one render)', async () => {
-    const view = await setup('p999');
+    const view = await setup('p999'); 
     expect(view.result.current.state.error.code).toBe(ERROR_CODES.RESTAURANT_NOT_FOUND);
     const before = view.renders.length;
 

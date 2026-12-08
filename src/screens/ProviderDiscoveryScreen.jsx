@@ -4,6 +4,7 @@ import ProviderCard from '../components/ProviderCard';
 import ScreenContainer from '../components/ScreenContainer';
 import ScreenHeader from '../components/ScreenHeader';
 import { colors, radius, spacing, typography } from '../theme/theme';
+import useProviderDiscoveryViewModel from '../viewmodels/useProviderDiscoveryViewModel';
 
 export default function ProviderDiscoveryScreen({
   currentUser,
@@ -13,12 +14,16 @@ export default function ProviderDiscoveryScreen({
   onStartGroup,
   onBack,
 }) {
-  const availableCount = providers.filter((provider) => provider.isAvailable).length;
+  const { state, actions } = useProviderDiscoveryViewModel({
+    currentUser,
+    providers,
+    navigation: { onJoinPress, onProviderPress, onStartGroup, onBack },
+  });
 
   const header = (
     <View>
       <Text style={styles.eyebrow}>AKEELA</Text>
-      <Text style={styles.greeting}>Hello, {currentUser.displayName}</Text>
+      <Text style={styles.greeting}>Hello, {state.displayName}</Text>
       <Text style={styles.subtitle}>What are we ordering today?</Text>
 
       <View style={styles.joinBanner}>
@@ -29,23 +34,23 @@ export default function ProviderDiscoveryScreen({
         <AppButton
           title="Join with code"
           variant="secondary"
-          onPress={onJoinPress}
+          onPress={actions.joinGroup}
           style={{ marginTop: 0, alignSelf: 'center' }}
         />
       </View>
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Food providers</Text>
-        <Text style={styles.sectionCount}>{availableCount} available now</Text>
+        <Text style={styles.sectionCount}>{state.availableCount} available now</Text>
       </View>
     </View>
   );
 
   return (
-    <ScreenContainer>
-      {onBack && <ScreenHeader title="Food providers" onBack={onBack} />}
+    <ScreenContainer className="flex-1">
+      {onBack && <ScreenHeader title="Food providers" onBack={actions.goBack} />}
       <FlatList
-        data={providers}
+        data={state.providers}
         keyExtractor={(provider) => provider.providerId}
         ListHeaderComponent={header}
         ListEmptyComponent={<Text style={styles.empty}>No food providers to show right now.</Text>}
@@ -54,8 +59,8 @@ export default function ProviderDiscoveryScreen({
         renderItem={({ item }) => (
           <ProviderCard
             provider={item}
-            onPress={() => onProviderPress(item)}
-            onStartGroup={() => onStartGroup(item)}
+            onPress={() => actions.openProvider(item)}
+            onStartGroup={() => actions.startGroup(item)}
           />
         )}
       />

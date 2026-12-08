@@ -3,7 +3,7 @@ import useCameraPermission from '../hooks/useCameraPermission';
 import useOnAppActive from '../hooks/useOnAppActive';
 import { openAppSettings } from '../services/deviceSettings';
 import { getGroupStatusLabel, getJoinBlocker, GroupRuleError } from '../models/group';
-import { getGroupDetails, joinGroup } from '../repositories/groupRepository';
+import { fetchGroupByCode, getGroupDetails, joinGroup, flushGroupPersistence } from '../repositories/groupRepository';
 import { parseInvitationQr } from '../utils/invitationQr';
 import { validateJoinGroupForm } from '../utils/validation';
 
@@ -21,6 +21,7 @@ const BLOCKED_ERROR =
   'Camera access is blocked. Open Settings to turn it on, or type the code instead.';
 const CAMERA_ERROR = 'The camera could not start. Try again, or type the code instead.';
 
+
 function presentGroup(group, userId) {
   const blocker = getJoinBlocker(group, userId);
   const status = getGroupStatusLabel(group);
@@ -35,12 +36,14 @@ function presentGroup(group, userId) {
   };
 }
 
+
+
 export default function useJoinGroupOrderViewModel({ user, onJoined }) {
   const [groupCode, setGroupCodeState] = useState('');
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [foundGroup, setFoundGroup] = useState(null);
-  const [pendingAction, setPendingAction] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null); 
 
   const [permission, requestPermission, getPermission] = useCameraPermission();
   const [isScannerOpen, setIsScannerOpen] = useState(false);
@@ -49,8 +52,11 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
   const [permissionError, setPermissionError] = useState(null);
   const [cameraKey, setCameraKey] = useState(0);
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
+  
+  
   const [declinedCount, setDeclinedCount] = useState(0);
 
+  
   const busyRef = useRef(false);
   const hasJoinedRef = useRef(false);
   const scanLockRef = useRef(true);
@@ -65,6 +71,7 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
     };
   }, []);
 
+  
   useOnAppActive(isScannerOpen, () => {
     Promise.resolve(getPermission()).catch((error) => {
       console.error('Camera permission check failed', error);
@@ -72,6 +79,7 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
     });
   });
 
+  
   const runExclusive = async (action, failureMessage, task) => {
     if (busyRef.current || hasJoinedRef.current) return;
     busyRef.current = true;
@@ -110,7 +118,7 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
     }
 
     await runExclusive('search', SEARCH_ERROR, async () => {
-      const group = await getGroupDetails(code);
+      const group = await fetchGroupByCode(code, { refresh: true });
       if (!group) {
         setErrors({ groupCode: getJoinBlocker(null).message });
         return;
@@ -132,9 +140,13 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
       let joined;
       try {
         joined = await joinGroup(foundGroup.code, user);
+        await flushGroupPersistence();
+        await fetchGroupByCode(foundGroup.code, { refresh: true });
       } catch (error) {
+        
         if (!(error instanceof GroupRuleError)) throw error;
 
+        
         const latest = await getGroupDetails(foundGroup.code);
         if (!latest) {
           setFoundGroup(null);
@@ -148,6 +160,7 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
       }
 
       hasJoinedRef.current = true;
+      
       if (!isMountedRef.current) return;
       try {
         await onJoined(joined.code);
@@ -158,6 +171,8 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
     });
   };
 
+  
+  
   const askForPermission = async () => {
     if (requestingRef.current) return;
     requestingRef.current = true;
@@ -172,6 +187,7 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
         setDeclinedCount(0);
         return;
       }
+      
       declinedRef.current = response.canAskAgain === false ? 2 : declinedRef.current + 1;
       setDeclinedCount(declinedRef.current);
       setPermissionError(declinedRef.current >= 2 ? BLOCKED_ERROR : DENIED_ERROR);
@@ -230,7 +246,7 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
     setScanError(null);
     if (cameraError) {
       setCameraError(null);
-      setCameraKey((key) => key + 1);
+      setCameraKey((key) => key + 1); 
     }
   };
 

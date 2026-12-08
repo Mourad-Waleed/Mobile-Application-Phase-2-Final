@@ -2,67 +2,47 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import AppButton from '../components/AppButton';
 import ScreenContainer from '../components/ScreenContainer';
 import ScreenHeader from '../components/ScreenHeader';
-import { groupMembers } from '../data/mockData';
 import { colors, radius, spacing, typography } from '../theme/theme';
 import { formatPrice } from '../utils/format';
-
-const DELIVERY_FEE = 2500;
-const SERVICE_FEE = 500;
+import useGroupOrderSummaryViewModel from '../viewmodels/useGroupOrderSummaryViewModel';
 
 export default function GroupOrderSummaryScreen({
   cartItems = [],
+  groupCartItems = [],
   isGroupOrder = false,
-  restaurantName = 'Cairo Koshary House',
+  userId,
+  userName = 'You',
+  restaurantName = 'Your restaurant',
   onBack,
   onContinue,
+  readOnly = false,
+  canCheckout = true,
 }) {
-  const people = [{ name: 'You', items: cartItems }];
-  if (isGroupOrder) {
-    groupMembers.forEach((member) => people.push(member));
-  }
-
-  const personTotal = (person) =>
-    person.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const subtotal = people.reduce((sum, person) => sum + personTotal(person), 0);
+  const { state } = useGroupOrderSummaryViewModel({ cartItems, groupCartItems, isGroupOrder, userId, userName });
 
   return (
-    <ScreenContainer>
+    <ScreenContainer className="flex-1">
       <ScreenHeader title="Order summary" onBack={onBack} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView className="flex-1" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Text style={styles.eyebrow}>READY FOR CHECKOUT</Text>
+          <Text style={styles.eyebrow}>ORDER REVIEW</Text>
           <Text style={styles.title}>{restaurantName}</Text>
-          <Text style={styles.subtitle}>
-            {isGroupOrder
-              ? "A combined view of each participant's order."
-              : 'Your order is ready for the next step.'}
-          </Text>
-          {isGroupOrder && (
-            <View style={styles.groupPill}>
-              <Text style={styles.groupPillText}>GROUP ORDER</Text>
-            </View>
-          )}
+          <Text style={styles.subtitle}>{isGroupOrder ? (readOnly ? 'Saved selections from this group.' : 'Review each member’s saved selection before checkout.') : 'Review your order before checkout.'}</Text>
+          {isGroupOrder ? <View style={styles.groupPill}><Text style={styles.groupPillText}>GROUP ORDER</Text></View> : null}
         </View>
 
-        {people.map((person) => (
-          <View key={person.name} style={styles.card}>
+        {state.participants.map((person) => (
+          <View key={person.id} style={styles.card}>
             <View style={styles.personHeader}>
               <Text style={styles.personName}>{person.name}</Text>
-              <Text style={styles.personTotal}>{formatPrice(personTotal(person))}</Text>
+              <Text style={styles.personTotal}>{formatPrice(person.total)}</Text>
             </View>
-
-            {person.items.length === 0 ? (
-              <Text style={styles.muted}>No items added yet.</Text>
-            ) : (
-              person.items.map((item) => (
-                <View key={item.name} style={styles.itemRow}>
-                  <Text style={styles.itemName}>
-                    {item.quantity} x {item.name}
-                  </Text>
-                  <Text style={styles.itemPrice}>{formatPrice(item.price * item.quantity)}</Text>
-                </View>
-              ))
-            )}
+            {person.items.length === 0 ? <Text style={styles.muted}>No items added yet.</Text> : person.items.map((item) => (
+              <View key={item.cartItemId} style={styles.itemRow}>
+                <Text style={styles.itemName}>{item.quantity} × {item.name}</Text>
+                <Text style={styles.itemPrice}>{formatPrice(item.price * item.quantity)}</Text>
+              </View>
+            ))}
           </View>
         ))}
 
@@ -70,25 +50,19 @@ export default function GroupOrderSummaryScreen({
           <Text style={styles.sectionTitle}>Payment breakdown</Text>
           <View style={styles.priceRow}>
             <Text style={styles.muted}>Food subtotal</Text>
-            <Text style={styles.value}>{formatPrice(subtotal)}</Text>
-          </View>
-          <View style={styles.priceRow}>
-            <Text style={styles.muted}>Delivery fee</Text>
-            <Text style={styles.value}>{formatPrice(DELIVERY_FEE)}</Text>
-          </View>
-          <View style={styles.priceRow}>
-            <Text style={styles.muted}>Service fee</Text>
-            <Text style={styles.value}>{formatPrice(SERVICE_FEE)}</Text>
+            <Text style={styles.value}>{formatPrice(state.subtotal)}</Text>
           </View>
           <View style={[styles.priceRow, styles.grandTotal]}>
-            <Text style={styles.grandLabel}>Total</Text>
-            <Text style={styles.grandValue}>
-              {formatPrice(subtotal + DELIVERY_FEE + SERVICE_FEE)}
-            </Text>
+            <Text style={styles.grandLabel}>Total before restaurant fees</Text>
+            <Text style={styles.grandValue}>{formatPrice(state.total)}</Text>
           </View>
+          <Text style={styles.feeNote}>Delivery and service fees are not included because the current restaurant data source does not provide verified fee amounts.</Text>
         </View>
-
-        <AppButton title="Add delivery address" onPress={onContinue} />
+        {canCheckout && !readOnly ? (
+          <AppButton title="Add delivery address" onPress={onContinue} />
+        ) : (
+          <Text style={styles.feeNote}>{readOnly ? 'This is a read-only view of the saved group cart.' : 'Only the group organizer can continue to checkout while the group is open.'}</Text>
+        )}
       </ScrollView>
     </ScreenContainer>
   );
@@ -144,6 +118,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     paddingTop: spacing.md,
   },
-  grandLabel: { ...typography.heading, color: colors.text },
+  grandLabel: { ...typography.heading, color: colors.text, flex: 1 },
   grandValue: { ...typography.heading, color: colors.primary, fontSize: 20 },
+  feeNote: { ...typography.label, color: colors.textMuted, lineHeight: 18, marginTop: spacing.sm },
 });

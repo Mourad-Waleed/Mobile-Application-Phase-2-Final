@@ -1,3 +1,11 @@
+
+
+
+
+
+
+
+
 module.exports = ({ config }) => {
   const apiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY;
 
@@ -10,6 +18,7 @@ module.exports = ({ config }) => {
     ],
     extra: {
       ...config.extra,
+      
       googleMapsConfigured: Boolean(apiKey),
     },
   };

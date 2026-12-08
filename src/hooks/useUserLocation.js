@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCurrentCoordinates } from '../services/locationService';
-import { diag } from '../utils/diag';
 import { createError, ERROR_CODES } from '../utils/errors';
 
 export default function useUserLocation() {
@@ -15,33 +14,32 @@ export default function useUserLocation() {
     };
   }, []);
 
-  const locate = useCallback(async () => {
-    diag('H1 locate() called', { inFlight: inFlight.current });
-    if (inFlight.current) return false;
+  const locateWithCoordinates = useCallback(async () => {
+    if (inFlight.current) return null;
     inFlight.current = true;
     setState((previous) => ({ ...previous, locating: true, error: null }));
 
     let result;
     try {
       result = await getCurrentCoordinates();
-      diag('H2 service returned', { hasError: Boolean(result?.error), code: result?.error?.code ?? null });
     } catch {
       result = { data: null, error: createError(ERROR_CODES.LOCATION_UNAVAILABLE) };
     }
     inFlight.current = false;
 
-    if (!mounted.current) return false;
+    if (!mounted.current) return null;
     if (result.error) {
       setState((previous) => ({ ...previous, locating: false, error: result.error }));
-      return false;
+      return null;
     }
     setState({ location: result.data, locating: false, error: null });
-    return true;
+    return result.data;
   }, []);
 
+  const locate = useCallback(async () => Boolean(await locateWithCoordinates()), [locateWithCoordinates]);
   const clearError = useCallback(() => {
     setState((previous) => ({ ...previous, error: null }));
   }, []);
 
-  return { ...state, locate, clearError };
+  return { ...state, locate, locateWithCoordinates, clearError };
 }

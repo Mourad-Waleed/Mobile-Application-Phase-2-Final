@@ -1,3 +1,13 @@
+
+
+
+
+
+
+
+
+
+
 export const DEADLINE_FORMAT_HINT =
   'Enter a valid date and time, e.g. "Today at 2:00 PM" or "2026-12-05 18:30".';
 
@@ -8,6 +18,7 @@ function parseTime(text) {
   if (!match) return null;
 
   const [, hourText, minuteText, meridiem] = match;
+  
   if (minuteText === undefined && !meridiem) return null;
 
   let hour = Number(hourText);
@@ -23,6 +34,8 @@ function parseTime(text) {
 
   return { hour, minute };
 }
+
+
 
 function buildDate(year, month, day, time) {
   if (!time) return null;
